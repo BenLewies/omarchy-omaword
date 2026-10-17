@@ -1,0 +1,5 @@
+__pycache__/
+*.py[cod]
+*.bak*
+# Superseded prototype; the manifest uses Editor.qml.
+/Panel.qml
