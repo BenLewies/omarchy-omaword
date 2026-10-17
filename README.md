@@ -5,7 +5,7 @@ The microphone icon has a swap-arrow badge. Click it or use F10 to open the edit
 
 ## Features
 
-- Search, add, edit, and delete phrase replacements.
+- Search, add, edit, and delete exact phrases or Unicode-aware wildcard replacements.
 - Case-insensitive duplicate detection and confirmation before deletion.
 - **New (+)** starts a correction and focuses the misheard-phrase field.
 - **+** works outside text fields or from an empty search; **Ctrl+N** works throughout the popup.
@@ -60,10 +60,40 @@ The plugin checks that Voxtype is idle before restarting it. Avoid beginning a n
 recording during a save. If restart fails, the saved changes remain on disk and
 the editor shows a manual restart command.
 
+## Wildcard matching
+
+In the editor, click **Matching: Exact** to switch to **Matching: Wildcard**.
+Existing rules remain exact unless you explicitly change their mode.
+Rows marked `∗` are wildcard rules; `=` marks exact rules.
+
+- `*` matches zero or more Unicode word characters (letters, numbers, underscore).
+- `?` matches exactly one such character.
+- Matching ignores capitalization and respects word boundaries.
+- Wildcards never consume spaces or punctuation. Literal spaces in a pattern match spaces.
+- A pattern must contain at least one letter or number; bare `*` is rejected.
+- Other regex characters are literal. Use Exact mode for literal `*` or `?` characters.
+
+Examples: `Якуб*` matches `Якубэс` and `Якубюс`; `Jakub?s` matches `Jakubes` and `Jakubas`.
+For overlapping wildcard rules at the same position, the pattern with more literal
+characters wins (ties use alphabetical order). Replacement text is inserted literally
+in a single pass, so wildcard rules do not repeatedly transform one another's output.
+
+Voxtype's built-in exact replacements run first. Wildcards run afterward through
+`output.post_process.command`. An existing post-processing command is preserved and
+runs before wildcard matching. Profiles that override `post_process_command` bypass
+the global hook and therefore bypass these wildcard rules.
+
+Wildcard rules are stored locally in `~/.config/voxtype/wildcard-replacements.json`
+(or the equivalent under `$XDG_CONFIG_HOME`). They are not committed to this repository.
+The first wildcard save connects the hook automatically. Deleting the last wildcard
+restores the previous command. Both config and rule files are backed up before edits.
+Before uninstalling this plugin, delete all wildcard rules so its hook is disconnected.
+
 ## Development
 
 - `Editor.qml`: bar icon, popup, shortcuts, and forms.
-- `backend.py`: JSON interface, TOML edits, backups, validation, and service restart.
+- `backend.py`: JSON interface, TOML/JSON edits, backups, validation, and service restart.
+- `postprocess.py`: stdin/stdout wildcard matcher and existing-hook integration.
 - `vendor/`: bundled TOMLKit dependency and license.
 
 Run the config-preservation and edit-validation tests without modifying your actual config:

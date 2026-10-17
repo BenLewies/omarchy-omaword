@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "id": "bjl.voxtype-replacements",
   "name": "Voxtype Replacements",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "bjl",
-  "description": "Manage voice transcription corrections from the desktop bar.",
+  "description": "Manage exact and wildcard voice transcription corrections from the desktop bar.",
   "kinds": [
     "bar-widget"
   ],

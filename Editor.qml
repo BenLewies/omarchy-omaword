@@ -13,6 +13,8 @@ Ui.Panel {
     property var rows: []
     property string revision: ""
     property string selected: ""
+    property string selectedMode: "exact"
+    property bool wildcard: false
     property string message: ""
     property bool failed: false
     property bool deleting: false
@@ -34,12 +36,15 @@ Ui.Panel {
         failed = false
         bridge.command = ["python3", "-B", Qt.resolvedUrl("backend.py").toString().replace("file://", ""), JSON.stringify({
             action: action, revision: revision, old: selected,
+            mode: wildcard ? "wildcard" : "exact", old_mode: selectedMode,
             source: sourceField.text, target: targetField.text
         })]
         bridge.running = true
     }
     function clearEditor() {
         selected = ""
+        selectedMode = "exact"
+        wildcard = false
         sourceField.text = ""
         targetField.text = ""
         deleting = false
@@ -68,7 +73,7 @@ Ui.Panel {
                 if (result.ok) {
                     root.rows = result.rows
                     root.revision = result.revision
-                    if (root.operation !== "load") root.clearEditor()
+                    root.clearEditor()
                     Qt.callLater(function() { if (root.opened) sourceField.forceActiveFocus() })
                 }
             } catch (e) {
@@ -142,7 +147,7 @@ Ui.Panel {
         open: root.opened
         focusTarget: sourceField
         contentWidth: fittedContentWidth(Style.space(590))
-        contentHeight: fittedContentHeight(Style.space(540), Style.space(650))
+        contentHeight: fittedContentHeight(Style.space(590), Style.space(700))
         ColumnLayout {
             anchors.fill: parent
             spacing: Style.space(10)
@@ -192,15 +197,18 @@ Ui.Panel {
                     enabled: !root.busy
                     background: Rectangle {
                         radius: Style.cornerRadius
-                        color: root.selected === modelData.source ? Qt.alpha(Color.accent, 0.22) : (parent.hovered ? Qt.alpha(Color.foreground, 0.08) : "transparent")
+                        color: root.selected === modelData.source && root.selectedMode === modelData.mode ? Qt.alpha(Color.accent, 0.22) : (parent.hovered ? Qt.alpha(Color.foreground, 0.08) : "transparent")
                     }
                     contentItem: RowLayout {
+                        Text { text: modelData.mode === "wildcard" ? "∗" : "="; color: Color.accent; font.bold: true; Layout.preferredWidth: Style.space(14) }
                         Text { text: modelData.source; textFormat: Text.PlainText; color: Color.foreground; Layout.fillWidth: true; Layout.preferredWidth: 1; elide: Text.ElideRight; font.family: Style.font.family }
                         Text { text: "→"; color: Color.accent }
                         Text { text: modelData.target; textFormat: Text.PlainText; color: Color.foreground; Layout.fillWidth: true; Layout.preferredWidth: 1; elide: Text.ElideRight; font.family: Style.font.family }
                     }
                     onClicked: {
                         root.selected = modelData.source
+                        root.selectedMode = modelData.mode
+                        root.wildcard = modelData.mode === "wildcard"
                         sourceField.text = modelData.source
                         targetField.text = modelData.target
                         root.deleting = false
@@ -228,10 +236,27 @@ Ui.Panel {
             }
             RowLayout {
                 Layout.fillWidth: true
+                Action {
+                    text: root.wildcard ? "Matching: Wildcard" : "Matching: Exact"
+                    enabled: !root.busy
+                    onClicked: { root.wildcard = !root.wildcard; root.deleting = false }
+                    Accessible.name: "Toggle exact or wildcard matching"
+                }
+                Text {
+                    Layout.fillWidth: true
+                    text: root.wildcard ? "* = any letters/numbers · ? = one (within a word)" : "Matches the literal phrase, ignoring capitalization"
+                    wrapMode: Text.Wrap
+                    color: Color.foreground
+                    opacity: 0.75
+                    font.pixelSize: Style.font.caption
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
                 ColumnLayout {
                     Layout.fillWidth: true
                     Text { text: "Misheard phrase"; color: Color.foreground }
-                    Field { id: sourceField; Layout.fillWidth: true; placeholderText: "omar key"; readOnly: root.busy }
+                    Field { id: sourceField; Layout.fillWidth: true; placeholderText: root.wildcard ? "Якуб*" : "omar key"; readOnly: root.busy }
                 }
                 Text { text: "→"; color: Color.accent }
                 ColumnLayout {
