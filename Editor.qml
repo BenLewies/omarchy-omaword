@@ -49,7 +49,13 @@ Ui.Panel {
         clearEditor()
         sourceField.forceActiveFocus()
     }
-    onOpenedChanged: if (opened && !busy) { request("load"); search.forceActiveFocus() }
+    onOpenedChanged: if (opened) {
+        if (!busy) {
+            clearEditor()
+            request("load")
+        }
+        Qt.callLater(function() { if (root.opened) sourceField.forceActiveFocus() })
+    }
 
     Process {
         id: bridge
@@ -62,7 +68,8 @@ Ui.Panel {
                 if (result.ok) {
                     root.rows = result.rows
                     root.revision = result.revision
-                    root.clearEditor()
+                    if (root.operation !== "load") root.clearEditor()
+                    Qt.callLater(function() { if (root.opened) sourceField.forceActiveFocus() })
                 }
             } catch (e) {
                 root.failed = true
@@ -133,7 +140,7 @@ Ui.Panel {
         owner: root
         bar: root.bar
         open: root.opened
-        focusTarget: search
+        focusTarget: sourceField
         contentWidth: fittedContentWidth(Style.space(590))
         contentHeight: fittedContentHeight(Style.space(540), Style.space(650))
         ColumnLayout {
@@ -224,13 +231,13 @@ Ui.Panel {
                 ColumnLayout {
                     Layout.fillWidth: true
                     Text { text: "Misheard phrase"; color: Color.foreground }
-                    Field { id: sourceField; Layout.fillWidth: true; placeholderText: "omar key"; enabled: !root.busy }
+                    Field { id: sourceField; Layout.fillWidth: true; placeholderText: "omar key"; readOnly: root.busy }
                 }
                 Text { text: "→"; color: Color.accent }
                 ColumnLayout {
                     Layout.fillWidth: true
                     Text { text: "Replace with"; color: Color.foreground }
-                    Field { id: targetField; Layout.fillWidth: true; placeholderText: "Omarchy"; enabled: !root.busy; onAccepted: if (sourceField.text.trim() && text.trim()) root.request("save") }
+                    Field { id: targetField; Layout.fillWidth: true; placeholderText: "Omarchy"; readOnly: root.busy; onAccepted: if (sourceField.text.trim() && text.trim()) root.request("save") }
                 }
             }
             RowLayout {
