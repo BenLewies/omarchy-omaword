@@ -1,0 +1,18 @@
+name: Bug report
+description: Report a reproducible problem using invented sample text.
+title: "[Bug] "
+body:
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions
+      description: Plugin commit/version, Omarchy version, Voxtype version and engine.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps and sample rule
+      description: Include Exact/Wildcard mode, invented input, expected output, actual output, and popup error. Do not upload real transcripts or full configs.
+    validations:
+      required: true

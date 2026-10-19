@@ -34,7 +34,7 @@ Ui.Panel {
         response = ""
         message = action === "load" ? "Loading…" : "Saving…"
         failed = false
-        bridge.command = ["python3", "-B", Qt.resolvedUrl("backend.py").toString().replace("file://", ""), JSON.stringify({
+        bridge.command = ["python3", "-B", decodeURIComponent(Qt.resolvedUrl("backend.py").toString().replace("file://", "")), JSON.stringify({
             action: action, revision: revision, old: selected,
             mode: wildcard ? "wildcard" : "exact", old_mode: selectedMode,
             source: sourceField.text, target: targetField.text
@@ -64,7 +64,7 @@ Ui.Panel {
 
     Process {
         id: bridge
-        stdout: StdioCollector { onStreamFinished: root.response = text }
+        stdout: StdioCollector { waitForEnd: true; onStreamFinished: root.response = text }
         onExited: function(code) {
             try {
                 var result = JSON.parse(root.response)

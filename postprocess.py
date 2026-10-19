@@ -11,8 +11,17 @@ def pattern_regex(pattern):
     if not pattern.strip() or not any(ch.isalnum() for ch in pattern):
         raise ValueError('A wildcard pattern must include at least one letter or number.')
     # Wildcards cannot swallow whitespace or sentence punctuation.
-    parts = [r'\w*' if ch == '*' else r'\w' if ch == '?' else re.escape(ch) for ch in pattern]
-    return r'(?<!\w)' + ''.join(parts) + r'(?!\w)'
+    # Atomic interior star/segment pairs avoid exponential backtracking on
+    # patterns such as a*a*a*a*a*b. Each star stays inside a Unicode word.
+    segments = re.split(r'\*+', pattern)
+    def fixed(segment):
+        return ''.join(r'\w' if ch == '?' else re.escape(ch) for ch in segment)
+    expression = fixed(segments[0])
+    if len(segments) > 1:
+        for segment in segments[1:-1]:
+            expression += r'(?>\w*?' + fixed(segment) + ')'
+        expression += r'\w*' + fixed(segments[-1])
+    return r'(?<!\w)' + expression + r'(?!\w)'
 
 
 def apply_rules(text, rules):
