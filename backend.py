@@ -32,6 +32,8 @@ def wildcard_data(path):
     sidecar = wildcard_path(path)
     raw = sidecar.read_bytes() if sidecar.exists() else b''
     state = json.loads(raw) if raw else {'version': 1, 'rules': {}}
+    if not isinstance(state, dict):
+        raise ValueError('Invalid wildcard replacements file.')
     rules = state.get('rules')
     if state.get('version') != 1 or not isinstance(rules, dict) or any(not isinstance(v, str) for v in rules.values()):
         raise ValueError('Invalid wildcard replacements file.')
@@ -45,6 +47,8 @@ def revision(raw, wildcard_raw=b''):
 
 
 def load(path=CONFIG):
+    if not path.is_file():
+        raise ValueError('Voxtype config not found. Set up Voxtype first: ' + str(path))
     raw = path.read_bytes()
     doc = tomlkit.parse(raw.decode('utf-8'))
     replacements = doc.get('text', {}).get('replacements', {})
@@ -117,7 +121,10 @@ def mutate(request, path=CONFIG):
         old = request.get('old', '')
         if old and old not in modes[old_mode]:
             raise ValueError('This replacement no longer exists. Click Reload.')
-        if request['action'] == 'delete':
+        disconnecting = request['action'] == 'disconnect'
+        if disconnecting:
+            pass
+        elif request['action'] == 'delete':
             if not old:
                 raise ValueError('Select a replacement to delete.')
             del modes[old_mode][old]
@@ -143,7 +150,8 @@ def mutate(request, path=CONFIG):
             expected.setdefault('text', {})['replacements'] = exact
         command = hook_command(path)
         current_hook = doc.get('output', {}).get('post_process', {}).get('command')
-        if wildcards:
+        reconnecting = bool(wildcards) and not disconnecting and (mode == 'wildcard' or wildcards != state['rules'])
+        if reconnecting:
             if current_hook != command:
                 if current_hook and 'postprocess.py' in current_hook and 'wildcard-replacements.json' in current_hook:
                     raise ValueError('An older wildcard hook is configured. Restore its original command before reconnecting.')
@@ -155,7 +163,7 @@ def mutate(request, path=CONFIG):
                     doc['output']['post_process'] = tomlkit.table()
                 doc['output']['post_process']['command'] = command
                 expected.setdefault('output', {}).setdefault('post_process', {})['command'] = command
-        elif current_hook == command:
+        elif (disconnecting or not wildcards) and current_hook == command:
             previous = state.get('previous_command')
             post = doc['output']['post_process']
             expected_post = expected['output']['post_process']
@@ -170,7 +178,7 @@ def mutate(request, path=CONFIG):
         if tomllib.loads(output.decode('utf-8')) != expected:
             raise ValueError('Validation failed; config was not changed.')
         state_output = (json.dumps(state, ensure_ascii=False, indent=2) + '\n').encode('utf-8')
-        state_changed = wildcards != json.loads(wildcard_raw or b'{"rules":{}}')['rules'] or (bool(wildcards) and current_hook != command)
+        state_changed = wildcards != json.loads(wildcard_raw or b'{"rules":{}}')['rules'] or (reconnecting and current_hook != command)
         stamp = datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f')
         backup(path, raw, stamp)
         if state_changed and wildcard_raw:
@@ -197,16 +205,23 @@ def mutate(request, path=CONFIG):
             except subprocess.TimeoutExpired:
                 applied = False
             message = 'Saved and applied to Voxtype.' if applied else 'Saved, but Voxtype could not restart. Run: systemctl --user restart voxtype'
+        if disconnecting:
+            message += ' Wildcard hook disconnected; saved rules retained.'
         return dict(snapshot(path), message=message)
 
 
 def main():
     try:
-        request = json.loads(sys.argv[1]) if len(sys.argv) > 1 else {'action': 'load'}
+        if len(sys.argv) > 1 and sys.argv[1] == 'disconnect':
+            request = {'action': 'disconnect', 'revision': snapshot()['revision']}
+        else:
+            request = json.loads(sys.argv[1]) if len(sys.argv) > 1 else {'action': 'load'}
         result = snapshot() if request['action'] == 'load' else mutate(request)
     except Exception as error:
         result = dict(ok=False, message=str(error))
     print(json.dumps(result))
+    if not result.get('ok'):
+        sys.exit(1)
 
 
 if __name__ == '__main__':

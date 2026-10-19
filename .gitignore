@@ -3,3 +3,5 @@ __pycache__/
 *.bak*
 # Superseded prototype; the manifest uses Editor.qml.
 /Panel.qml
+
+/vendor/.lock

@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "id": "bjl.voxtype-replacements",
   "name": "Voxtype Replacements",
-  "version": "1.1.0",
-  "author": "bjl",
-  "description": "Manage exact and wildcard voice transcription corrections from the desktop bar.",
+  "version": "1.2.0",
+  "author": "BenLewies",
+  "description": "Fix recurring dictation mistakes with exact and wildcard replacements for Voxtype, right from your Omarchy bar.",
   "kinds": [
     "bar-widget"
   ],
@@ -13,9 +13,10 @@
   },
   "barWidget": {
     "displayName": "Voxtype Replacements",
-    "description": "Add, edit and remove transcription corrections. Open with F10.",
+    "description": "Edit Voxtype corrections from the bar. Optional F10 shortcut.",
     "category": "Audio",
     "allowMultiple": false,
     "defaultSection": "right"
-  }
+  },
+  "license": "MIT"
 }
