@@ -6,7 +6,7 @@ When voice typing keeps getting a name, product, or technical term wrong, save t
 correction once. Add exact phrases or wildcard rules without editing TOML by hand.
 Works with Voxtype's Parakeet and Whisper engines through its text-processing pipeline.
 
-![Voxtype Replacements popup showing sample exact and wildcard rules](preview.png)
+![Voxtype Replacements popup showing exact and wildcard corrections](preview.png)
 
 ## Why use it?
 
