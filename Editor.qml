@@ -152,7 +152,7 @@ Ui.Panel {
             }
         }
         tooltipText: "F10: Replacements · Hold F10 + I: Ignore list"
-        onPressed: root.toggle()
+        onPressed: root.openTab(false)
     }
     Ui.KeyboardPanel {
         id: popup

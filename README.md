@@ -38,13 +38,26 @@ The widget is placed in the right section of the bar.
 Add the following to `~/.config/hypr/bindings.lua` after checking that F10 is available:
 
 ```lua
+-- F10 opens replacements immediately, without entering a keyboard submap.
 hl.unbind("F10")
-o.bind("F10", "Voxtype: replacements (tap) / ignore list (+ I)", hl.dsp.submap("voxtype-tab"))
-hl.define_submap("voxtype-tab", "reset", function()
-  o.bind("F10", "Voxtype replacements", "omarchy-shell bjl.voxtype-replacements-tabs replacements", { release = true })
-  o.bind("I", "Voxtype ignore list", "omarchy-shell bjl.voxtype-replacements-tabs ignore")
-  hl.bind("escape", hl.dsp.submap("reset"))
-end)
+local voxtypeIgnoreKey = hl.bind("I", function()
+  hl.exec_cmd("omarchy-shell bjl.voxtype-replacements-tabs ignore")
+end, { description = "Voxtype ignore list (hold F10 + I)", dont_inhibit = true, allow_input_capture = true })
+voxtypeIgnoreKey:set_enabled(false)
+local voxtypeChordTimeout = hl.timer(function()
+  voxtypeIgnoreKey:set_enabled(false)
+end, { timeout = 5000, type = "oneshot" })
+voxtypeChordTimeout:set_enabled(false)
+hl.bind("F10", function()
+  voxtypeIgnoreKey:set_enabled(true)
+  voxtypeChordTimeout:set_timeout(5000)
+  voxtypeChordTimeout:set_enabled(true)
+  hl.exec_cmd("omarchy-shell bjl.voxtype-replacements-tabs replacements")
+end, { description = "Voxtype replacements", dont_inhibit = true, allow_input_capture = true })
+hl.bind("F10", function()
+  voxtypeIgnoreKey:set_enabled(false)
+  voxtypeChordTimeout:set_enabled(false)
+end, { release = true, dont_inhibit = true, allow_input_capture = true })
 ```
 
 Then run `hyprctl reload` and `hyprctl configerrors`.
@@ -135,3 +148,7 @@ previous command. A profile overriding the global hook bypasses both features.
 
 Keyboard shortcuts: tap F10 to open Replacements. Hold F10 and press I to open
 the Ignore list. The bar tooltip shows both shortcuts.
+
+The bar icon always opens Replacements, including when Ignore list was last
+selected. F10 uses the normal keymap throughout; its temporary I binding is
+disabled on F10 release and has a five-second fallback timeout.
