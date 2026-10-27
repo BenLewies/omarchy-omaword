@@ -38,7 +38,13 @@ The widget is placed in the right section of the bar.
 Add the following to `~/.config/hypr/bindings.lua` after checking that F10 is available:
 
 ```lua
-o.bind("F10", "Voxtype replacements", "omarchy-shell shell toggle bjl.voxtype-replacements")
+hl.unbind("F10")
+o.bind("F10", "Voxtype: replacements (tap) / ignore list (+ I)", hl.dsp.submap("voxtype-tab"))
+hl.define_submap("voxtype-tab", "reset", function()
+  o.bind("F10", "Voxtype replacements", "omarchy-shell bjl.voxtype-replacements-tabs replacements", { release = true })
+  o.bind("I", "Voxtype ignore list", "omarchy-shell bjl.voxtype-replacements-tabs ignore")
+  hl.bind("escape", hl.dsp.submap("reset"))
+end)
 ```
 
 Then run `hyprctl reload` and `hyprctl configerrors`.
@@ -85,9 +91,9 @@ the global hook and therefore bypass these wildcard rules.
 
 Wildcard rules are stored locally in `~/.config/voxtype/wildcard-replacements.json`
 (or the equivalent under `$XDG_CONFIG_HOME`). They are not committed to this repository.
-The first wildcard save connects the hook automatically. Deleting the last wildcard
+The first wildcard save connects the hook automatically. Deleting the last wildcard and ignore entry
 restores the previous command. Both config and rule files are backed up before edits.
-Before uninstalling this plugin, delete all wildcard rules so its hook is disconnected.
+Before uninstalling this plugin, delete all wildcard rules and ignore entries so its hook is disconnected.
 
 ## Development
 
@@ -101,3 +107,31 @@ Run the config-preservation and edit-validation tests without modifying your act
 ```bash
 python3 -B -m unittest discover -s tests -v
 ```
+
+## Ignore list
+
+Open **Ignore list** in the F10 popup to add, edit, search, or delete ignored words
+or phrases. Save & apply uses the same backups, conflict detection, and busy
+checks as replacements. Matching is literal, case-insensitive, and respects word
+boundaries; `*` and `?` are literal characters here. Ignored phrases are removed
+after replacements, and deletion gaps and adjacent punctuation are tidied.
+
+To initialize the conservative defaults once (existing ignore lists, including
+an intentionally empty list, are preserved):
+
+```bash
+cd ~/.config/omarchy/plugins/bjl.voxtype-replacements
+python3 -B -c 'import backend; print(backend.mutate({"action": "seed_ignore", "revision": backend.snapshot()["revision"]})["message"])'
+```
+
+The initial list is `um`, `umm`, `uh`, `uhh`, `erm`, and `ermm`. Words such as
+“like”, “so”, and “well” are retained because they can carry meaning. Deleting
+all entries keeps the list empty; defaults are never silently re-added.
+
+The ignore list is stored in the `ignore` array of `wildcard-replacements.json`.
+The post-processing hook stays connected while either wildcard rules or ignore
+entries exist. Before uninstalling, delete both kinds of entries to restore the
+previous command. A profile overriding the global hook bypasses both features.
+
+Keyboard shortcuts: tap F10 to open Replacements. Hold F10 and press I to open
+the Ignore list. The bar tooltip shows both shortcuts.

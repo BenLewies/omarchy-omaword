@@ -17,6 +17,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 import tomlkit
 from postprocess import pattern_regex
 
+DEFAULT_IGNORE = ['um', 'umm', 'uh', 'uhh', 'erm', 'ermm']
+
 CONFIG = Path(os.environ.get('XDG_CONFIG_HOME', str(Path.home() / '.config'))) / 'voxtype/config.toml'
 
 
@@ -37,6 +39,11 @@ def wildcard_data(path):
         raise ValueError('Invalid wildcard replacements file.')
     for source in rules:
         pattern_regex(source)
+    ignored = state.get('ignore', [])
+    if not isinstance(ignored, list) or any(not isinstance(w, str) or not w.strip() or not any(c.isalnum() for c in w) for w in ignored):
+        raise ValueError('Invalid ignore list.')
+    if len({w.casefold() for w in ignored}) != len(ignored):
+        raise ValueError('Duplicate ignore phrases.')
     return raw, state
 
 
@@ -62,10 +69,11 @@ def snapshot(path=CONFIG):
     wildcard_raw, state = wildcard_data(path)
     rows = [dict(source=k, target=v, mode='exact') for k, v in replacements.items()]
     rows += [dict(source=k, target=v, mode='wildcard') for k, v in state['rules'].items()]
+    rows += [dict(source=w, target='', mode='ignore') for w in state.get('ignore', [])]
     rows.sort(key=lambda row: (row['source'].casefold(), row['mode']))
     result = dict(ok=True, revision=revision(raw, wildcard_raw), rows=rows)
-    if state['rules'] and doc.get('output', {}).get('post_process', {}).get('command') != hook_command(path):
-        result['message'] = 'Wildcard processing is disconnected. Save a wildcard rule to reconnect it.'
+    if (state['rules'] or state.get('ignore')) and doc.get('output', {}).get('post_process', {}).get('command') != hook_command(path):
+        result['message'] = 'Cleanup is disconnected. Save a wildcard or ignore rule to reconnect it.'
     return result
 
 
@@ -110,21 +118,29 @@ def mutate(request, path=CONFIG):
         expected = copy.deepcopy(tomllib.loads(raw.decode('utf-8')))
         exact = dict(replacements)
         wildcards = dict(state['rules'])
-        modes = {'exact': exact, 'wildcard': wildcards}
+        ignored = dict.fromkeys(state.get('ignore', []), '')
+        modes = {'exact': exact, 'wildcard': wildcards, 'ignore': ignored}
         mode, old_mode = request.get('mode', 'exact'), request.get('old_mode', 'exact')
         if mode not in modes or old_mode not in modes:
-            raise ValueError('Choose Exact or Wildcard matching.')
+            raise ValueError('Choose Exact, Wildcard, or Ignore matching.')
         old = request.get('old', '')
         if old and old not in modes[old_mode]:
             raise ValueError('This replacement no longer exists. Click Reload.')
-        if request['action'] == 'delete':
+        if request['action'] == 'seed_ignore':
+            if 'ignore' not in state:
+                ignored.update(dict.fromkeys(DEFAULT_IGNORE, ''))
+        elif request['action'] == 'delete':
             if not old:
                 raise ValueError('Select a replacement to delete.')
             del modes[old_mode][old]
         elif request['action'] == 'save':
             source, target = request.get('source', '').strip(), request.get('target', '').strip()
-            if not source or not target:
+            if not source or (mode != 'ignore' and not target):
                 raise ValueError('Enter both the misheard phrase and its replacement.')
+            if mode == 'ignore':
+                if not any(c.isalnum() for c in source):
+                    raise ValueError('An ignored phrase must contain a letter or number.')
+                target = ''
             if mode == 'wildcard':
                 pattern_regex(source)
             if any(k.casefold() == source.casefold() and (k != old or mode != old_mode) for k in modes[mode]):
@@ -143,7 +159,7 @@ def mutate(request, path=CONFIG):
             expected.setdefault('text', {})['replacements'] = exact
         command = hook_command(path)
         current_hook = doc.get('output', {}).get('post_process', {}).get('command')
-        if wildcards:
+        if wildcards or ignored:
             if current_hook != command:
                 if current_hook and 'postprocess.py' in current_hook and 'wildcard-replacements.json' in current_hook:
                     raise ValueError('An older wildcard hook is configured. Restore its original command before reconnecting.')
@@ -166,11 +182,13 @@ def mutate(request, path=CONFIG):
                 post['command'] = previous
                 expected_post['command'] = previous
         state['rules'] = wildcards
+        if ignored or 'ignore' in state or request['action'] == 'seed_ignore':
+            state['ignore'] = list(ignored)
         output = tomlkit.dumps(doc).encode('utf-8')
         if tomllib.loads(output.decode('utf-8')) != expected:
             raise ValueError('Validation failed; config was not changed.')
         state_output = (json.dumps(state, ensure_ascii=False, indent=2) + '\n').encode('utf-8')
-        state_changed = wildcards != json.loads(wildcard_raw or b'{"rules":{}}')['rules'] or (bool(wildcards) and current_hook != command)
+        state_changed = state != json.loads(wildcard_raw or b'{"version":1,"rules":{}}')
         stamp = datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f')
         backup(path, raw, stamp)
         if state_changed and wildcard_raw:

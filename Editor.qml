@@ -15,6 +15,7 @@ Ui.Panel {
     property string selected: ""
     property string selectedMode: "exact"
     property bool wildcard: false
+    property bool ignoreTab: false
     property string message: ""
     property bool failed: false
     property bool deleting: false
@@ -23,10 +24,24 @@ Ui.Panel {
     readonly property bool busy: bridge.running
     readonly property var filtered: rows.filter(function(row) {
         var query = search.text.toLowerCase()
-        return (row.source + " " + row.target).toLowerCase().indexOf(query) >= 0
+        return (root.ignoreTab === (row.mode === "ignore")) && (row.source + " " + row.target).toLowerCase().indexOf(query) >= 0
     })
     implicitWidth: button.implicitWidth
     implicitHeight: button.implicitHeight
+
+    function openTab(ignored) {
+        ignoreTab = ignored
+        search.text = ""
+        clearEditor()
+        if (opened && !busy) request("load")
+        open()
+    }
+    IpcHandler {
+        target: "bjl.voxtype-replacements-tabs"
+        function replacements(): void { root.openTab(false) }
+        function ignore(): void { root.openTab(true) }
+        function current(): string { return root.ignoreTab ? "ignore" : "replacements" }
+    }
 
     function request(action) {
         if (busy) return
@@ -36,7 +51,7 @@ Ui.Panel {
         failed = false
         bridge.command = ["python3", "-B", Qt.resolvedUrl("backend.py").toString().replace("file://", ""), JSON.stringify({
             action: action, revision: revision, old: selected,
-            mode: wildcard ? "wildcard" : "exact", old_mode: selectedMode,
+            mode: ignoreTab ? "ignore" : (wildcard ? "wildcard" : "exact"), old_mode: selectedMode,
             source: sourceField.text, target: targetField.text
         })]
         bridge.running = true
@@ -136,7 +151,7 @@ Ui.Panel {
                 }
             }
         }
-        tooltipText: "Voxtype replacements · F10"
+        tooltipText: "F10: Replacements · Hold F10 + I: Ignore list"
         onPressed: root.toggle()
     }
     Ui.KeyboardPanel {
@@ -181,6 +196,10 @@ Ui.Panel {
                 Action { text: "Reload"; enabled: !root.busy; onClicked: root.request("load") }
                 Action { text: "×"; onClicked: root.close(); Accessible.name: "Close" }
             }
+            RowLayout {
+                Action { text: "Replacements"; enabled: !root.busy && root.ignoreTab; onClicked: { root.ignoreTab = false; search.text = ""; root.clearEditor() } }
+                Action { text: "Ignore list"; enabled: !root.busy && !root.ignoreTab; onClicked: { root.ignoreTab = true; search.text = ""; root.clearEditor() } }
+            }
             Field { id: search; placeholderText: "Search phrases or replacements…"; Layout.fillWidth: true }
             ListView {
                 id: list
@@ -200,10 +219,10 @@ Ui.Panel {
                         color: root.selected === modelData.source && root.selectedMode === modelData.mode ? Qt.alpha(Color.accent, 0.22) : (parent.hovered ? Qt.alpha(Color.foreground, 0.08) : "transparent")
                     }
                     contentItem: RowLayout {
-                        Text { text: modelData.mode === "wildcard" ? "∗" : "="; color: Color.accent; font.bold: true; Layout.preferredWidth: Style.space(14) }
+                        Text { text: modelData.mode === "ignore" ? "−" : (modelData.mode === "wildcard" ? "∗" : "="); color: Color.accent; font.bold: true; Layout.preferredWidth: Style.space(14) }
                         Text { text: modelData.source; textFormat: Text.PlainText; color: Color.foreground; Layout.fillWidth: true; Layout.preferredWidth: 1; elide: Text.ElideRight; font.family: Style.font.family }
-                        Text { text: "→"; color: Color.accent }
-                        Text { text: modelData.target; textFormat: Text.PlainText; color: Color.foreground; Layout.fillWidth: true; Layout.preferredWidth: 1; elide: Text.ElideRight; font.family: Style.font.family }
+                        Text { text: "→"; color: Color.accent; visible: !root.ignoreTab }
+                        Text { text: modelData.target; visible: !root.ignoreTab; textFormat: Text.PlainText; color: Color.foreground; Layout.fillWidth: true; Layout.preferredWidth: 1; elide: Text.ElideRight; font.family: Style.font.family }
                     }
                     onClicked: {
                         root.selected = modelData.source
@@ -218,14 +237,14 @@ Ui.Panel {
                 Text {
                     anchors.centerIn: parent
                     visible: list.count === 0
-                    text: root.rows.length ? "No matching replacements" : "Add your first correction below"
+                    text: root.ignoreTab ? "No ignored phrases. Add one below." : "No matching replacements"
                     color: Color.foreground
                     font.family: Style.font.family
                 }
             }
             Rectangle { Layout.fillWidth: true; height: 1; color: Qt.alpha(Color.foreground, 0.2) }
             RowLayout {
-                Text { text: root.selected ? "Edit correction" : "New correction"; color: Color.foreground; font.bold: true; Layout.fillWidth: true }
+                Text { text: root.ignoreTab ? (root.selected ? "Edit ignored phrase" : "New ignored phrase") : (root.selected ? "Edit correction" : "New correction"); color: Color.foreground; font.bold: true; Layout.fillWidth: true }
                 Action {
                     text: "New (+)"
                     enabled: !root.busy
@@ -237,6 +256,7 @@ Ui.Panel {
             RowLayout {
                 Layout.fillWidth: true
                 Action {
+                    visible: !root.ignoreTab
                     text: root.wildcard ? "Matching: Wildcard" : "Matching: Exact"
                     enabled: !root.busy
                     onClicked: { root.wildcard = !root.wildcard; root.deleting = false }
@@ -244,7 +264,7 @@ Ui.Panel {
                 }
                 Text {
                     Layout.fillWidth: true
-                    text: root.wildcard ? "* = any letters/numbers · ? = one (within a word)" : "Matches the literal phrase, ignoring capitalization"
+                    text: root.ignoreTab ? "Remove whole words or phrases, ignoring capitalization" : root.wildcard ? "* = any letters/numbers · ? = one (within a word)" : "Matches the literal phrase, ignoring capitalization"
                     wrapMode: Text.Wrap
                     color: Color.foreground
                     opacity: 0.75
@@ -255,12 +275,13 @@ Ui.Panel {
                 Layout.fillWidth: true
                 ColumnLayout {
                     Layout.fillWidth: true
-                    Text { text: "Misheard phrase"; color: Color.foreground }
-                    Field { id: sourceField; Layout.fillWidth: true; placeholderText: root.wildcard ? "Якуб*" : "omar key"; readOnly: root.busy }
+                    Text { text: root.ignoreTab ? "Ignore phrase" : "Misheard phrase"; color: Color.foreground }
+                    Field { id: sourceField; Layout.fillWidth: true; placeholderText: root.ignoreTab ? "um" : root.wildcard ? "Якуб*" : "omar key"; readOnly: root.busy; onAccepted: if (root.ignoreTab && text.trim()) root.request("save") }
                 }
-                Text { text: "→"; color: Color.accent }
+                Text { text: "→"; color: Color.accent; visible: !root.ignoreTab }
                 ColumnLayout {
                     Layout.fillWidth: true
+                    visible: !root.ignoreTab
                     Text { text: "Replace with"; color: Color.foreground }
                     Field { id: targetField; Layout.fillWidth: true; placeholderText: "Omarchy"; readOnly: root.busy; onAccepted: if (sourceField.text.trim() && text.trim()) root.request("save") }
                 }
@@ -270,7 +291,7 @@ Ui.Panel {
                 Action { text: root.deleting ? "Confirm delete" : "Delete"; visible: root.selected !== ""; enabled: !root.busy; onClicked: { if (root.deleting) root.request("delete"); else root.deleting = true } }
                 Action { text: "Cancel"; visible: root.deleting; onClicked: root.deleting = false }
                 Item { Layout.fillWidth: true }
-                Action { text: root.busy ? "Working…" : "Save & apply"; enabled: !root.busy && root.revision !== "" && sourceField.text.trim() !== "" && targetField.text.trim() !== ""; onClicked: root.request("save") }
+                Action { text: root.busy ? "Working…" : "Save & apply"; enabled: !root.busy && root.revision !== "" && sourceField.text.trim() !== "" && (root.ignoreTab || targetField.text.trim() !== ""); onClicked: root.request("save") }
             }
             Text {
                 text: root.message
