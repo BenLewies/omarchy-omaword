@@ -25,8 +25,10 @@ the global hook and therefore bypass these wildcard rules.
 
 Wildcard rules are stored locally in `~/.config/voxtype/wildcard-replacements.json`
 (or the equivalent under `$XDG_CONFIG_HOME`). They are not committed to this repository.
-The first wildcard save connects the hook automatically. Deleting the last wildcard and ignore entry
-restores the previous command. Both config and rule files are backed up before edits.
+The first wildcard save connects the hook automatically. The previous command is
+restored when no wildcard rules, ignore entries, personal emoji overrides, or
+enabled collections remain, or when you explicitly disconnect the hook.
+Changed config and rule files are backed up before edits.
 Before uninstalling, disconnect the hook as described in the README.
 
 ## Development
@@ -63,8 +65,8 @@ The initial list is `um`, `umm`, `uh`, `uhh`, `erm`, and `ermm`. Words such as
 all entries keeps the list empty; defaults are never silently re-added.
 
 The ignore list is stored in the `ignore` array of `wildcard-replacements.json`.
-The post-processing hook stays connected while either wildcard rules or ignore
-entries exist. Before uninstalling, use the README disconnection command to restore the previous command without deleting rules. A profile overriding the global hook bypasses both features.
+Normal saves keep the post-processing hook connected while wildcard rules, ignore
+entries, personal emoji overrides, or enabled collections exist. Before uninstalling, use the README disconnection command to restore the previous command without deleting rules. A profile overriding the global hook bypasses both features.
 
 Optional legacy shortcuts: F10 opens Phrases and F10 + I opens Ignore list when configured in Hyprland. See the README for current IPC targets.
 
