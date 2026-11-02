@@ -2,6 +2,18 @@
 
 ## 2.0.0 — OmaWord
 
+### Refined desktop experience
+
+- Clear active tabs, a stronger visual hierarchy, and a dedicated phrase editor.
+- Searchable emoji names and aliases, with spoken examples and expandable collections.
+- A contextual Activate action when collections are disconnected.
+- Retained drafts and a discard prompt before replacing unsaved work.
+- Ctrl+S to save, Ctrl+F to search, and improved empty states and focus styling.
+- Scrollable layouts for smaller displays.
+
+### Introducing OmaWord
+
+
 - Rename Voxtype Replacements to OmaWord: Your words. Your rules.
 - New plugin ID `bjl.omaword`, repository `BenLewies/omarchy-omaword`, and microphone-and-sparkle bar icon.
 - Broaden the interface from correction-only wording to personal phrases.

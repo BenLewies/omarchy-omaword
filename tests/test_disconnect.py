@@ -14,9 +14,11 @@ class DisconnectTests(unittest.TestCase):
                 path.write_text('# retain me\n[text.replacements]\nhello = "Hello"\n' + ('[output.post_process]\ncommand = "cat"\n' if previous else ''))
                 with patch.object(b, 'run', return_value=SimpleNamespace(returncode=1, stdout='')):
                     result = b.mutate(dict(action='save', mode='wildcard', source='omar*', target='Omarchy', revision=b.snapshot(path)['revision']), path)
+                    self.assertTrue(result['connected'])
                     before = json.loads(b.wildcard_path(path).read_text())
                     result = b.mutate(dict(action='disconnect', revision=result['revision']), path)
                     self.assertTrue(result['ok'])
+                    self.assertFalse(result['connected'])
                     self.assertEqual(json.loads(b.wildcard_path(path).read_text()), before)
                     doc = b.tomllib.loads(path.read_text())
                     self.assertEqual(doc['output']['post_process'].get('command'), previous)

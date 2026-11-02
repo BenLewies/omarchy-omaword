@@ -13,7 +13,7 @@ OmaWord turns the words you say into the text you want. Fix recurring transcript
 | `omar key` | `Omarchy` | Add a personal phrase |
 | `my sign off` | `Kind regards, Ben` | Add a personal phrase |
 | `um, let's begin` | `let's begin` | Add `um` to Ignore list |
-| `rocket emoji` | 🚀 | Apply the Top 100 emojis collection |
+| `thumbs up emoji` | 👍 | Apply the Top 100 emojis collection |
 
 ## Make dictation your own
 
@@ -49,16 +49,17 @@ Click the **OmaWord** microphone-and-sparkle icon in the bar. If it is not visib
 
 1. In **Phrases**, enter the spoken phrase and the text to insert. Click **Save & apply**.
 2. In **Ignore list**, add fillers you want removed, such as `um` or `uh`.
-3. In **Collections**, click **Apply collections** to connect the bundled emoji collection on a fresh installation. Individual switches also apply immediately.
-4. Dictate with Voxtype as usual. Say **rocket emoji**, **thumbs up emoji**, or **laugh emoji**.
+3. In **Collections**, click **Activate** to connect the bundled emoji collection on a fresh installation. Individual switches also apply immediately.
+4. Expand **Explore all phrases** or search for an emoji to see its spoken names and aliases.
+5. Dictate with Voxtype as usual. Say **thumbs up emoji**, **heart emoji**, or **laugh emoji**.
 
 Matching ignores capitalisation. Exact phrase behaviour is provided by Voxtype; wildcard and ignore matching respect word boundaries. Wildcards stay within words. See the [rule reference](docs/RULES.md) for matching, aliases, precedence, and collection details.
 
-The emoji collection is selected by default, but simply opening OmaWord does not modify your configuration. A save, collection toggle, or **Apply collections** connects its processing hook.
+The emoji collection is selected by default, but simply opening OmaWord does not modify your configuration. A save, collection toggle, or **Activate** connects its processing hook.
 
 ## Keyboard shortcuts
 
-Inside the popup, **Ctrl+N** starts a new phrase and **Escape** closes the popup. **+** also starts a phrase outside text fields or in an empty search field.
+Inside the popup, **Ctrl+N** starts a new phrase, **Ctrl+S** saves it, **Ctrl+F** focuses search, and **Escape** closes the popup. Unfinished edits are retained when you close the popup; switching tabs, selecting another phrase, starting a new phrase, or reloading asks before discarding them. **+** also starts a phrase outside text fields or in an empty search field.
 
 Use Omaplug's **Keyboard shortcut** action to assign a shortcut to the popup. OmaWord does not take over F10 automatically. Existing users can update their F10 commands to:
 
@@ -72,7 +73,7 @@ omarchy-shell bjl.omaword-tabs collections   # Collections
 
 OmaWord uses `~/.config/voxtype/config.toml` and `~/.config/voxtype/wildcard-replacements.json`, respecting `XDG_CONFIG_HOME`. The existing filenames are retained for compatibility. User phrases and configuration backups are never included in the repository.
 
-Saving backs up changed files, preserves unrelated TOML settings and comments, and restarts an active, idle Voxtype service. Finish recording before applying a change. If another program edits the files, reload before saving again. Reopening or reloading clears unsaved form edits.
+Saving backs up changed files, preserves unrelated TOML settings and comments, and restarts an active, idle Voxtype service. Finish recording before applying a change. If another program edits the files, reload before saving again. Reopening retains unsaved form edits; reloading asks before discarding them.
 
 An existing post-processing command is preserved and runs before OmaWord's wildcard, ignore, emoji, and punctuation processing. Profiles that override the global post-processing command bypass these features. Native Voxtype replacements continue to follow Voxtype's own configuration.
 

@@ -18,8 +18,49 @@ Ui.Panel {
     property bool ignoreTab: false
     property bool collectionsTab: false
     property var collections: []
+    property string expandedCollection: ""
+    property string originalSource: ""
+    property string originalTarget: ""
+    property bool originalWildcard: false
+    property var pendingAction: null
+    property bool connected: true
+    readonly property bool dirty: sourceField.text !== originalSource || targetField.text !== originalTarget || wildcard !== originalWildcard
+    readonly property bool canSave: !busy && revision !== "" && sourceField.text.trim() !== "" && (ignoreTab || targetField.text.trim() !== "") && dirty
+    function guard(action) {
+        if (busy) return
+        if (dirty) pendingAction = action
+        else action()
+    }
+    function switchTab(tab) {
+        guard(function() {
+            collectionsTab = tab === "collections"
+            ignoreTab = tab === "ignore"
+            search.text = ""
+            clearEditor()
+            search.forceActiveFocus()
+        })
+    }
+    function selectRow(row) {
+        guard(function() {
+            clearEditor()
+            selected = row.source
+            selectedMode = row.mode
+            wildcard = originalWildcard = row.mode === "wildcard"
+            sourceField.text = originalSource = row.source
+            targetField.text = originalTarget = row.target
+            sourceField.forceActiveFocus()
+        })
+    }
+    function matchingEntries(c) {
+        var query = search.text.trim().toLowerCase()
+        if (c.name.toLowerCase().indexOf(query) >= 0) return c.entries
+        query = query.replace(/\s+emoji$/, "")
+        return c.entries.filter(function(e) {
+            return !query || (e.name + " " + (e.short_name || "") + " " + (e.aliases || []).join(" ") + " " + e.emoji).toLowerCase().indexOf(query) >= 0
+        })
+    }
     readonly property var filteredCollections: collections.filter(function(c) {
-        return c.name.toLowerCase().indexOf(search.text.toLowerCase()) >= 0
+        return c.name.toLowerCase().indexOf(search.text.toLowerCase()) >= 0 || root.matchingEntries(c).length > 0
     })
     property string message: ""
     property bool failed: false
@@ -35,10 +76,12 @@ Ui.Panel {
     implicitHeight: button.implicitHeight
 
     function openTab(ignored) {
-        collectionsTab = false
-        ignoreTab = ignored
-        search.text = ""
-        clearEditor()
+        if (!dirty) {
+            collectionsTab = false
+            ignoreTab = ignored
+            search.text = ""
+            clearEditor()
+        }
         if (opened && !busy) request("load")
         open()
     }
@@ -46,7 +89,11 @@ Ui.Panel {
         target: "bjl.omaword-tabs"
         function replacements(): void { root.openTab(false) }
         function ignore(): void { root.openTab(true) }
-        function collections(): void { root.openTab(false); root.collectionsTab = true }
+        function collections(): void {
+            root.open()
+            if (root.dirty) root.guard(function() { root.collectionsTab = true; root.ignoreTab = false; search.text = ""; root.clearEditor() })
+            else { root.collectionsTab = true; root.ignoreTab = false; search.text = "" }
+        }
         function current(): string { return root.collectionsTab ? "collections" : root.ignoreTab ? "ignore" : "replacements" }
     }
 
@@ -70,15 +117,17 @@ Ui.Panel {
         sourceField.text = ""
         targetField.text = ""
         deleting = false
+        originalSource = ""
+        originalTarget = ""
+        originalWildcard = false
+        pendingAction = null
     }
     function newPhrase() {
         if (busy || collectionsTab) return
-        clearEditor()
-        sourceField.forceActiveFocus()
+        guard(function() { clearEditor(); sourceField.forceActiveFocus() })
     }
     onOpenedChanged: if (opened) {
         if (!busy) {
-            clearEditor()
             request("load")
         }
         Qt.callLater(function() { if (root.opened) { if (root.collectionsTab) search.forceActiveFocus(); else sourceField.forceActiveFocus() } })
@@ -91,12 +140,13 @@ Ui.Panel {
             try {
                 var result = JSON.parse(root.response)
                 root.failed = !result.ok
-                root.message = result.message || "Matching ignores capitalization. Select a rule to edit."
+                root.message = result.message || "Ready for your next words."
                 if (result.ok) {
                     root.rows = result.rows
                     root.collections = result.collections || []
                     root.revision = result.revision
-                    root.clearEditor()
+                    root.connected = result.connected !== false
+                    if (root.operation !== "load") root.clearEditor()
                     Qt.callLater(function() { if (root.opened) { if (root.collectionsTab) search.forceActiveFocus(); else sourceField.forceActiveFocus() } })
                 }
             } catch (e) {
@@ -172,256 +222,286 @@ Ui.Panel {
         bar: root.bar
         open: root.opened
         focusTarget: root.collectionsTab ? search : sourceField
-        contentWidth: fittedContentWidth(Style.space(590))
-        contentHeight: fittedContentHeight(Style.space(590), Style.space(700))
-        ColumnLayout {
+        contentWidth: fittedContentWidth(Style.space(660))
+        contentHeight: fittedContentHeight(Style.space(700), Style.space(780))
+        Controls.ScrollView {
+            id: bodyScroll
             anchors.fill: parent
-            spacing: Style.space(10)
+            contentWidth: availableWidth
+            clip: true
+        ColumnLayout {
+            width: bodyScroll.availableWidth
+            height: Math.max(bodyScroll.availableHeight, implicitHeight)
+            spacing: Style.space(14)
             Keys.onEscapePressed: root.close()
+            Shortcut { sequence: "Ctrl+N"; enabled: root.opened && !root.collectionsTab; onActivated: root.newPhrase() }
+            Shortcut { sequence: "Ctrl+S"; enabled: root.opened && !root.collectionsTab && root.canSave; onActivated: root.request("save") }
+            Shortcut { sequence: "Ctrl+F"; enabled: root.opened; onActivated: search.forceActiveFocus() }
             Shortcut {
-                sequence: "Ctrl+N"
-                context: Qt.WindowShortcut
-                enabled: root.opened && !root.busy && !root.collectionsTab
-                autoRepeat: false
-                onActivated: root.newPhrase()
-            }
-            Shortcut {
-                sequence: "+"
-                context: Qt.WindowShortcut
-                // Keep literal plus signs available while editing phrases.
-                enabled: root.opened && !root.busy && !root.collectionsTab && !sourceField.activeFocus
-                    && !targetField.activeFocus && (!search.activeFocus || search.text === "")
-                autoRepeat: false
+                sequence: "+"; enabled: root.opened && !root.collectionsTab && !sourceField.activeFocus && !targetField.activeFocus && (!search.activeFocus || search.text === "")
                 onActivated: root.newPhrase()
             }
             RowLayout {
                 Layout.fillWidth: true
-                Text {
-                    text: "OmaWord"
-                    color: Color.foreground
-                    font.family: Style.font.family
-                    font.pixelSize: Style.font.title
-                    font.bold: true
-                    Layout.fillWidth: true
+                spacing: Style.space(12)
+                Rectangle {
+                    Layout.preferredWidth: Style.space(44); Layout.preferredHeight: width
+                    radius: Style.space(12); color: Qt.alpha(Color.accent, 0.14)
+                    Text { anchors.centerIn: parent; text: "W"; font.family: Style.font.family; font.pixelSize: Style.space(25); font.bold: true; color: Color.accent }
                 }
-                Action { text: "Apply collections"; visible: root.collectionsTab; enabled: !root.busy; onClicked: root.request("apply_collections") }
-                Action { text: "Reload"; enabled: !root.busy; onClicked: root.request("load") }
-                Action { text: "×"; onClicked: root.close(); Accessible.name: "Close" }
+                ColumnLayout {
+                    Layout.fillWidth: true; spacing: Style.space(2)
+                    Label { text: "OmaWord"; Layout.fillWidth: true; font.pixelSize: Style.space(24); font.bold: true }
+                    Label { text: "Your words. Your rules."; Layout.fillWidth: true; muted: true; font.pixelSize: Style.space(12) }
+                }
+                Action { text: "↻"; font.pixelSize: Style.space(18); hint: "Reload configuration"; enabled: !root.busy; onClicked: root.guard(function() { root.clearEditor(); root.request("load") }); Accessible.name: hint }
+                Action { text: "×"; font.pixelSize: Style.space(18); hint: "Close · Esc"; onClicked: root.close(); Accessible.name: "Close OmaWord" }
+            }
+            Rectangle {
+                Layout.fillWidth: true; implicitHeight: Style.space(44)
+                radius: Style.space(8); color: Qt.alpha(Color.foreground, 0.04)
+                RowLayout {
+                    anchors.fill: parent; anchors.margins: Style.space(4); spacing: Style.space(4)
+                    Tab { text: "Phrases"; checked: !root.ignoreTab && !root.collectionsTab; onClicked: root.switchTab("phrases") }
+                    Tab { text: "Ignore list"; checked: root.ignoreTab && !root.collectionsTab; onClicked: root.switchTab("ignore") }
+                    Tab { text: "Collections"; checked: root.collectionsTab; onClicked: root.switchTab("collections") }
+                }
             }
             RowLayout {
-                Action { text: "Phrases"; enabled: !root.busy && (root.ignoreTab || root.collectionsTab); onClicked: { root.collectionsTab = false; root.ignoreTab = false; search.text = ""; root.clearEditor() } }
-                Action { text: "Ignore list"; enabled: !root.busy && (!root.ignoreTab || root.collectionsTab); onClicked: { root.collectionsTab = false; root.ignoreTab = true; search.text = ""; root.clearEditor() } }
-                Action { text: "Collections"; enabled: !root.busy && !root.collectionsTab; onClicked: { root.collectionsTab = true; search.text = ""; root.clearEditor(); search.forceActiveFocus() } }
-            }
-            Field { id: search; placeholderText: root.collectionsTab ? "Search collections…" : "Search phrases or replacements…"; Layout.fillWidth: true }
-            ListView {
-                id: list
-                visible: !root.collectionsTab
                 Layout.fillWidth: true
-                Layout.fillHeight: true
-                clip: true
-                spacing: Style.space(4)
-                model: root.filtered
+                Label {
+                    Layout.fillWidth: true; wrapMode: Text.Wrap; muted: true
+                    text: root.collectionsTab ? "More ways to express yourself. Explore what you can say." : root.ignoreTab ? "Leave out the fillers. Keep what matters." : "Turn the words you say into the text you want."
+                }
+            }
+            Rectangle {
+                visible: root.pendingAction !== null
+                Layout.fillWidth: true; implicitHeight: discardRow.implicitHeight + Style.space(20)
+                radius: Style.space(8); color: Qt.alpha(Color.accent, 0.12)
+                RowLayout {
+                    id: discardRow; anchors.fill: parent; anchors.margins: Style.space(10)
+                    Label { text: "You have an unsaved phrase."; Layout.fillWidth: true; wrapMode: Text.Wrap }
+                    Action { text: "Keep editing"; onClicked: { root.pendingAction = null; sourceField.forceActiveFocus() } }
+                    Action { text: "Discard"; onClicked: { var action = root.pendingAction; root.clearEditor(); action() } }
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true; spacing: Style.space(8)
+                Field {
+                    id: search; objectName: "searchField"; Layout.fillWidth: true
+                    placeholderText: root.collectionsTab ? "Find an emoji or collection…" : root.ignoreTab ? "Find an ignored phrase…" : "Find a phrase…"
+                    Accessible.name: placeholderText
+                }
+                Action { text: "Clear"; visible: search.text.length > 0; onClicked: { search.clear(); search.forceActiveFocus() } }
+                Action { text: "+ New"; visible: !root.collectionsTab; hint: "New phrase · Ctrl+N"; enabled: !root.busy; onClicked: root.newPhrase() }
+            }
+            RowLayout {
+                visible: !root.collectionsTab; Layout.fillWidth: true
+                Label { text: root.ignoreTab ? "LEAVE OUT" : "WHEN I SAY"; muted: true; font.pixelSize: Style.space(10); font.letterSpacing: 1; Layout.fillWidth: true; Layout.preferredWidth: 1 }
+                Label { text: "WRITE THIS"; visible: !root.ignoreTab; muted: true; font.pixelSize: Style.space(10); font.letterSpacing: 1; Layout.fillWidth: true; Layout.preferredWidth: 1 }
+                Label { text: root.filtered.length + (root.filtered.length === 1 ? " phrase" : " phrases"); muted: true; font.pixelSize: Style.space(11) }
+            }
+            ListView {
+                id: list; visible: !root.collectionsTab
+                Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: Style.space(72)
+                clip: true; spacing: Style.space(4); model: root.filtered
                 Controls.ScrollBar.vertical: Controls.ScrollBar {}
                 delegate: Controls.ItemDelegate {
+                    id: phraseRow
                     required property var modelData
-                    width: ListView.view.width
-                    height: Style.space(52)
-                    enabled: !root.busy
+                    readonly property bool chosen: root.selected === modelData.source && root.selectedMode === modelData.mode
+                    width: list.width; height: Style.space(48); enabled: !root.busy
+                    Accessible.name: modelData.source + (root.ignoreTab ? ", ignored phrase" : ", becomes " + modelData.target)
                     background: Rectangle {
-                        radius: Style.cornerRadius
-                        color: root.selected === modelData.source && root.selectedMode === modelData.mode ? Qt.alpha(Color.accent, 0.22) : (parent.hovered ? Qt.alpha(Color.foreground, 0.08) : "transparent")
+                        radius: Style.space(7)
+                        color: phraseRow.chosen ? Qt.alpha(Color.accent, 0.15) : Qt.alpha(Color.foreground, phraseRow.hovered ? 0.08 : 0.025)
+                        border.width: phraseRow.chosen || phraseRow.activeFocus ? 1 : 0
+                        border.color: Color.accent
                     }
                     contentItem: RowLayout {
-                        Text { text: modelData.mode === "ignore" ? "−" : (modelData.mode === "wildcard" ? "∗" : "="); color: Color.accent; font.bold: true; Layout.preferredWidth: Style.space(14) }
-                        Text { text: modelData.source; textFormat: Text.PlainText; color: Color.foreground; Layout.fillWidth: true; Layout.preferredWidth: 1; elide: Text.ElideRight; font.family: Style.font.family }
-                        Text { text: "→"; color: Color.accent; visible: !root.ignoreTab }
-                        Text { text: modelData.target; visible: !root.ignoreTab; textFormat: Text.PlainText; color: Color.foreground; Layout.fillWidth: true; Layout.preferredWidth: 1; elide: Text.ElideRight; font.family: Style.font.family }
+                        spacing: Style.space(12)
+                        Label { text: phraseRow.modelData.source; Layout.fillWidth: true; Layout.preferredWidth: 1; elide: Text.ElideRight }
+                        Label { text: "→"; visible: !root.ignoreTab; color: Color.accent }
+                        Label { text: phraseRow.modelData.target; visible: !root.ignoreTab; Layout.fillWidth: true; Layout.preferredWidth: 1; elide: Text.ElideRight; font.bold: true }
+                        Label { text: phraseRow.modelData.mode === "wildcard" ? "Pattern" : ""; muted: true; font.pixelSize: Style.space(10) }
                     }
-                    onClicked: {
-                        root.selected = modelData.source
-                        root.selectedMode = modelData.mode
-                        root.wildcard = modelData.mode === "wildcard"
-                        sourceField.text = modelData.source
-                        targetField.text = modelData.target
-                        root.deleting = false
-                        sourceField.forceActiveFocus()
-                    }
+                    Controls.ToolTip.visible: hovered
+                    Controls.ToolTip.text: modelData.source + (root.ignoreTab ? "" : " → " + modelData.target)
+                    onClicked: root.selectRow(modelData)
                 }
-                Text {
-                    anchors.centerIn: parent
-                    visible: list.count === 0
-                    text: root.ignoreTab ? "No ignored phrases. Add one below." : "No matching replacements"
-                    color: Color.foreground
-                    font.family: Style.font.family
+                ColumnLayout {
+                    anchors.centerIn: parent; width: parent.width - Style.space(24); visible: list.count === 0
+                    Label { Layout.alignment: Qt.AlignHCenter; text: search.text ? "No matching phrases" : root.ignoreTab ? "A little less “um”." : "Make your first phrase."; font.bold: true }
+                    Label { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; muted: true; text: search.text ? "Try another search or clear the filter." : root.ignoreTab ? "Add a word below to leave it out of your dictation." : "Try “my sign off” → “Kind regards, Ben”." }
                 }
             }
-            ListView {
-                id: collectionList
-                visible: root.collectionsTab
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                clip: true
-                spacing: Style.space(8)
-                model: root.filteredCollections
-                Controls.ScrollBar.vertical: Controls.ScrollBar {}
-                delegate: Rectangle {
-                    id: collectionRow
-                    required property var modelData
-                    width: collectionList.width
-                    height: Style.space(88)
-                    radius: Style.cornerRadius
-                    color: Qt.alpha(Color.foreground, 0.04)
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.margins: Style.space(12)
-                        spacing: Style.space(12)
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            Text {
-                                text: collectionRow.modelData.name
-                                textFormat: Text.PlainText
-                                color: Color.foreground
-                                font.family: Style.font.family
-                                font.bold: true
-                                Layout.fillWidth: true
-                                elide: Text.ElideRight
-                            }
-                            Text {
-                                text: collectionRow.modelData.entries.length + " replacements"
-                                color: Color.foreground
-                                opacity: 0.65
-                                font.pixelSize: Style.font.caption
-                            }
+            Controls.ScrollView {
+                id: collectionsView; visible: root.collectionsTab
+                Layout.minimumHeight: Style.space(150)
+                Layout.fillWidth: true; Layout.fillHeight: true; clip: true
+                contentWidth: availableWidth
+                ColumnLayout {
+                    width: collectionsView.availableWidth; spacing: Style.space(12)
+                    Rectangle {
+                        visible: !root.connected; Layout.fillWidth: true
+                        implicitHeight: connectRow.implicitHeight + Style.space(24)
+                        radius: Style.space(8); color: Qt.alpha(Color.accent, 0.12)
+                        RowLayout {
+                            id: connectRow; anchors.fill: parent; anchors.margins: Style.space(12)
+                            Label { text: "One last step: connect your collections to Voxtype."; Layout.fillWidth: true; wrapMode: Text.Wrap }
+                            Action { text: "Activate"; primary: true; enabled: !root.busy; onClicked: root.request("apply_collections") }
                         }
-                        Controls.Switch {
-                            id: collectionSwitch
-                            checked: collectionRow.modelData.enabled
-                            enabled: !root.busy && root.revision !== ""
-                            Accessible.name: collectionRow.modelData.name
-                            text: checked ? "On" : "Off"
-                            onClicked: {
-                                root.request("set_collection", collectionRow.modelData.id, !collectionRow.modelData.enabled)
-                                checked = Qt.binding(function() { return collectionRow.modelData.enabled })
-                            }
-                            indicator: Rectangle {
-                                implicitWidth: Style.space(44)
-                                implicitHeight: Style.space(24)
-                                x: collectionSwitch.leftPadding
-                                y: (collectionSwitch.height - height) / 2
-                                radius: height / 2
-                                color: collectionSwitch.checked ? Color.accent : Qt.alpha(Color.foreground, 0.2)
-                                border.color: collectionSwitch.activeFocus ? Color.foreground : "transparent"
-                                Rectangle {
-                                    width: Style.space(18)
-                                    height: width
-                                    radius: width / 2
-                                    x: collectionSwitch.checked ? parent.width - width - Style.space(3) : Style.space(3)
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    color: collectionSwitch.checked ? Color.background : Color.foreground
+                    }
+                    Repeater {
+                        model: root.filteredCollections
+                        delegate: Rectangle {
+                            id: collectionCard; required property var modelData
+                            readonly property bool expanded: root.expandedCollection === modelData.id || search.text.trim() !== ""
+                            readonly property var entries: root.matchingEntries(modelData)
+                            Layout.fillWidth: true; implicitHeight: cardContent.implicitHeight + Style.space(28)
+                            radius: Style.space(10); color: Qt.alpha(Color.foreground, 0.035)
+                            border.width: 1; border.color: Qt.alpha(Color.foreground, 0.09)
+                            ColumnLayout {
+                                id: cardContent; anchors.fill: parent; anchors.margins: Style.space(14); spacing: Style.space(14)
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    ColumnLayout {
+                                        Layout.fillWidth: true; spacing: Style.space(5)
+                                        Label { text: collectionCard.modelData.name; font.bold: true; font.pixelSize: Style.space(16); Layout.fillWidth: true; elide: Text.ElideRight }
+                                        Label { text: collectionCard.modelData.entries.length + " emoji · just say the name + “emoji”"; muted: true; Layout.fillWidth: true; wrapMode: Text.Wrap }
+                                    }
+                                    Controls.Switch {
+                                        id: collectionSwitch
+                                        checked: collectionCard.modelData.enabled
+                                        enabled: !root.busy && root.revision !== ""
+                                        Accessible.name: collectionCard.modelData.name
+                                        text: checked ? "On" : "Off"
+                                        onClicked: { root.request("set_collection", collectionCard.modelData.id, !collectionCard.modelData.enabled); checked = Qt.binding(function() { return collectionCard.modelData.enabled }) }
+                                        indicator: Rectangle {
+                                            implicitWidth: Style.space(40); implicitHeight: Style.space(24)
+                                            x: collectionSwitch.leftPadding; y: (collectionSwitch.height - height) / 2
+                                            radius: height / 2; color: collectionSwitch.checked ? Color.accent : Qt.alpha(Color.foreground, 0.2)
+                                            border.width: collectionSwitch.activeFocus ? 2 : 0; border.color: Color.foreground
+                                            Rectangle { width: Style.space(18); height: width; radius: width / 2; x: collectionSwitch.checked ? parent.width - width - Style.space(3) : Style.space(3); anchors.verticalCenter: parent.verticalCenter; color: collectionSwitch.checked ? Color.background : Color.foreground }
+                                        }
+                                        contentItem: Label { text: collectionSwitch.text; leftPadding: collectionSwitch.indicator.width + Style.space(8); verticalAlignment: Text.AlignVCenter }
+                                    }
+                                }
+                                Action { text: collectionCard.expanded ? "Show fewer ↑" : "Explore all " + collectionCard.modelData.entries.length + " phrases ↓"; visible: search.text.trim() === ""; onClicked: root.expandedCollection = collectionCard.expanded ? "" : collectionCard.modelData.id }
+                                ColumnLayout {
+                                    Layout.fillWidth: true; spacing: Style.space(2)
+                                    Repeater {
+                                        model: collectionCard.expanded ? collectionCard.entries : collectionCard.modelData.entries.slice(0, 4)
+                                        delegate: Rectangle {
+                                            required property var modelData
+                                            Layout.fillWidth: true; implicitHeight: entryContent.implicitHeight + Style.space(16)
+                                            color: Qt.alpha(Color.foreground, 0.025); radius: Style.space(6)
+                                            RowLayout {
+                                                id: entryContent; anchors.fill: parent; anchors.margins: Style.space(8); spacing: Style.space(12)
+                                                Label { text: modelData.emoji; font.pixelSize: Style.space(24); Layout.preferredWidth: Style.space(36) }
+                                                ColumnLayout {
+                                                    Layout.fillWidth: true; spacing: Style.space(3)
+                                                    Label { text: (modelData.short_name || modelData.name) + " emoji"; Layout.fillWidth: true; wrapMode: Text.Wrap }
+                                                    Label { text: "Also: " + (modelData.aliases || []).slice(0, 3).map(function(a) { return a + " emoji" }).join(" · "); visible: collectionCard.expanded && (modelData.aliases || []).length > 0; Layout.fillWidth: true; wrapMode: Text.Wrap; muted: true; font.pixelSize: Style.space(10) }
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
-                            contentItem: Text {
-                                text: collectionSwitch.text
-                                leftPadding: collectionSwitch.indicator.width + collectionSwitch.spacing
-                                verticalAlignment: Text.AlignVCenter
-                                color: Color.foreground
-                                font.family: Style.font.family
-                            }
                         }
                     }
-                }
-                Text {
-                    anchors.centerIn: parent
-                    visible: collectionList.count === 0
-                    text: "No matching collections"
-                    color: Color.foreground
+                    Label { visible: root.filteredCollections.length === 0; text: "No matching emoji or collections. Try a different word."; muted: true; wrapMode: Text.Wrap; Layout.fillWidth: true }
                 }
             }
-            ColumnLayout {
-                visible: !root.collectionsTab
-                Layout.fillWidth: true
-            Rectangle { Layout.fillWidth: true; height: 1; color: Qt.alpha(Color.foreground, 0.2) }
-            RowLayout {
-                Text { text: root.ignoreTab ? (root.selected ? "Edit ignored phrase" : "New ignored phrase") : (root.selected ? "Edit phrase" : "New phrase"); color: Color.foreground; font.bold: true; Layout.fillWidth: true }
-                Action {
-                    text: "New (+)"
-                    enabled: !root.busy
-                    onClicked: root.newPhrase()
-                    Controls.ToolTip.visible: hovered
-                    Controls.ToolTip.text: "New phrase: + or Ctrl+N"
-                }
-            }
-            RowLayout {
-                Layout.fillWidth: true
-                Action {
-                    visible: !root.ignoreTab
-                    text: root.wildcard ? "Matching: Wildcard" : "Matching: Exact"
-                    enabled: !root.busy
-                    onClicked: { root.wildcard = !root.wildcard; root.deleting = false }
-                    Accessible.name: "Toggle exact or wildcard matching"
-                }
-                Text {
-                    Layout.fillWidth: true
-                    text: root.ignoreTab ? "Remove whole words or phrases, ignoring capitalization" : root.wildcard ? "* = any letters/numbers · ? = one (within a word)" : "Matches the literal phrase, ignoring capitalization"
-                    wrapMode: Text.Wrap
-                    color: Color.foreground
-                    opacity: 0.75
-                    font.pixelSize: Style.font.caption
-                }
-            }
-            RowLayout {
-                Layout.fillWidth: true
+            Rectangle {
+                visible: !root.collectionsTab; Layout.fillWidth: true
+                implicitHeight: editorContent.implicitHeight + Style.space(28)
+                radius: Style.space(10); color: Qt.alpha(Color.foreground, 0.04)
+                border.width: 1; border.color: Qt.alpha(Color.foreground, 0.09)
                 ColumnLayout {
-                    Layout.fillWidth: true
-                    Text { text: root.ignoreTab ? "Ignore phrase" : "Spoken phrase"; color: Color.foreground }
-                    Field { id: sourceField; Layout.fillWidth: true; placeholderText: root.ignoreTab ? "um" : root.wildcard ? "Якуб*" : "omar key"; readOnly: root.busy; onAccepted: if (root.ignoreTab && text.trim()) root.request("save") }
-                }
-                Text { text: "→"; color: Color.accent; visible: !root.ignoreTab }
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    visible: !root.ignoreTab
-                    Text { text: "Replace with"; color: Color.foreground }
-                    Field { id: targetField; Layout.fillWidth: true; placeholderText: "Omarchy"; readOnly: root.busy; onAccepted: if (sourceField.text.trim() && text.trim()) root.request("save") }
+                    id: editorContent; anchors.fill: parent; anchors.margins: Style.space(14); spacing: Style.space(12)
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Label { text: root.selected ? "Edit phrase" : root.ignoreTab ? "Leave out a phrase" : "Create a phrase"; font.bold: true; font.pixelSize: Style.space(14); Layout.fillWidth: true }
+                        Label { text: "Unsaved"; visible: root.dirty; color: Color.accent; font.pixelSize: Style.space(11) }
+                        Action { text: root.wildcard ? "Pattern ∗" : "Exact match"; visible: !root.ignoreTab; enabled: !root.busy; hint: "Switch between exact text and wildcard patterns"; onClicked: root.wildcard = !root.wildcard }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true; spacing: Style.space(12)
+                        ColumnLayout {
+                            Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: Style.space(6)
+                            Label { text: root.ignoreTab ? "Don't write" : "When I say"; muted: true; font.pixelSize: Style.space(11) }
+                            Field { id: sourceField; objectName: "sourceField"; Layout.fillWidth: true; placeholderText: root.ignoreTab ? "e.g. um" : root.wildcard ? "e.g. Jakub*" : "e.g. my sign off"; readOnly: root.busy; Accessible.name: root.ignoreTab ? "Phrase to ignore" : "Spoken phrase"; onTextChanged: root.deleting = false; onAccepted: { if (root.ignoreTab && root.canSave) root.request("save"); else if (!root.ignoreTab) targetField.forceActiveFocus() } }
+                        }
+                        ColumnLayout {
+                            visible: !root.ignoreTab; Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: Style.space(6)
+                            Label { text: "Write this"; muted: true; font.pixelSize: Style.space(11) }
+                            Field { id: targetField; objectName: "targetField"; Layout.fillWidth: true; placeholderText: "e.g. Kind regards, Ben"; readOnly: root.busy; Accessible.name: "Replacement text"; onTextChanged: root.deleting = false; onAccepted: if (root.canSave) root.request("save") }
+                        }
+                    }
+                    Label {
+                        Layout.fillWidth: true; wrapMode: Text.Wrap; muted: true; font.pixelSize: Style.space(11)
+                        text: root.ignoreTab ? "Whole words and phrases only. Capitalisation doesn't matter." : root.wildcard ? "* matches any letters or numbers; ? matches one. Both stay inside a word." : "Capitalisation doesn't matter. Your replacement keeps its formatting."
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Action { text: root.deleting ? "Confirm removal" : "Remove"; danger: true; visible: root.selected !== ""; enabled: !root.busy; onClicked: { if (root.deleting) root.request("delete"); else root.deleting = true } }
+                        Action { text: "Cancel"; visible: root.deleting; onClicked: root.deleting = false }
+                        Item { Layout.fillWidth: true }
+                        Action { text: root.busy ? "Saving…" : "Save & apply"; primary: true; enabled: root.canSave; hint: "Save phrase · Ctrl+S"; onClicked: root.request("save") }
+                    }
                 }
             }
             RowLayout {
-                Layout.fillWidth: true
-                Action { text: root.deleting ? "Confirm delete" : "Delete"; visible: root.selected !== ""; enabled: !root.busy; onClicked: { if (root.deleting) root.request("delete"); else root.deleting = true } }
-                Action { text: "Cancel"; visible: root.deleting; onClicked: root.deleting = false }
-                Item { Layout.fillWidth: true }
-                Action { text: root.busy ? "Working…" : "Save & apply"; enabled: !root.busy && root.revision !== "" && sourceField.text.trim() !== "" && (root.ignoreTab || targetField.text.trim() !== ""); onClicked: root.request("save") }
-            }
-            }
-            Text {
-                text: root.collectionsTab && root.message === "Matching ignores capitalization. Select a rule to edit." ? "Turn collections on or off. Changes apply automatically." : root.message
-                textFormat: Text.PlainText
-                color: root.failed ? Color.urgent : Color.foreground
-                opacity: root.failed ? 1 : 0.75
-                Layout.fillWidth: true
-                wrapMode: Text.Wrap
-                font.pixelSize: Style.font.caption
+                Layout.fillWidth: true; spacing: Style.space(8)
+                Rectangle { width: Style.space(6); height: width; radius: width / 2; color: root.failed ? Color.urgent : root.busy ? Color.accent : Qt.alpha(Color.foreground, 0.5) }
+                Label { text: root.message; color: root.failed ? Color.urgent : Color.foreground; muted: !root.failed; font.pixelSize: Style.space(11); Layout.fillWidth: true; wrapMode: Text.Wrap }
             }
         }
     }
+    }
+    component Label: Text {
+        property bool muted: false
+        color: Color.foreground; opacity: muted ? 0.65 : 1
+        font.family: Style.font.family; font.pixelSize: Style.space(13)
+        textFormat: Text.PlainText
+    }
     component Field: Controls.TextField {
-        color: Color.foreground
-        placeholderTextColor: Qt.alpha(Color.foreground, 0.45)
-        selectionColor: Color.accent
-        selectedTextColor: Color.background
-        font.family: Style.font.family
-        implicitHeight: Style.space(40)
+        color: Color.foreground; placeholderTextColor: Qt.alpha(Color.foreground, 0.4)
+        selectionColor: Color.accent; selectedTextColor: Color.background
+        font.family: Style.font.family; font.pixelSize: Style.space(13)
+        implicitHeight: Style.space(40); leftPadding: Style.space(12); rightPadding: Style.space(12)
         background: Rectangle {
-            color: Qt.alpha(Color.foreground, 0.04)
-            radius: Style.cornerRadius
-            border.color: parent.activeFocus ? Color.accent : Qt.alpha(Color.foreground, 0.25)
+            color: Qt.alpha(Color.background, 0.6); radius: Style.space(6)
+            border.color: parent.activeFocus ? Color.accent : Qt.alpha(Color.foreground, 0.15)
             border.width: 1
         }
     }
     component Action: Controls.Button {
-        font.family: Style.font.family
-        implicitHeight: Style.space(36)
-        contentItem: Text { text: parent.text; color: Color.foreground; opacity: parent.enabled ? 1 : 0.4; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; font: parent.font }
-        background: Rectangle { radius: Style.cornerRadius; color: parent.hovered ? Qt.alpha(Color.accent, 0.25) : Qt.alpha(Color.foreground, 0.08); border.width: parent.activeFocus ? 1 : 0; border.color: Color.accent }
+        id: control
+        property bool primary: false
+        property bool danger: false
+        property string hint: ""
+        font.family: Style.font.family; font.pixelSize: Style.space(12); font.bold: primary
+        implicitHeight: Style.space(34)
+        leftPadding: Style.space(12); rightPadding: Style.space(12)
+        contentItem: Label { text: control.text; font: control.font; color: control.primary && control.enabled ? Color.background : control.danger ? Color.urgent : Color.foreground; opacity: control.enabled ? 1 : 0.35; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+        background: Rectangle {
+            radius: Style.space(6)
+            color: control.primary ? Qt.alpha(Color.accent, control.enabled ? (control.hovered ? 0.85 : 1) : 0.15) : Qt.alpha(control.danger ? Color.urgent : Color.foreground, control.hovered ? 0.12 : 0.055)
+            border.width: control.activeFocus ? 1 : 0; border.color: Color.accent
+        }
+        Controls.ToolTip.visible: hovered && hint !== ""
+        Controls.ToolTip.text: hint
+    }
+    component Tab: Action {
+        Layout.fillWidth: true; Layout.preferredWidth: 1
+        enabled: !root.busy
+        checkable: false
+        background: Rectangle { radius: Style.space(5); color: parent.checked ? Qt.alpha(Color.accent, 0.2) : parent.hovered ? Qt.alpha(Color.foreground, 0.06) : "transparent"; border.width: parent.activeFocus ? 1 : 0; border.color: Color.accent }
+        contentItem: Label { text: parent.text; font.bold: parent.checked; color: parent.checked ? Color.accent : Color.foreground; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+        Accessible.role: Accessible.PageTab
+        Accessible.selected: checked
     }
 }

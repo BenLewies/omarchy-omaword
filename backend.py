@@ -78,8 +78,9 @@ def snapshot(path=CONFIG):
     rows += [dict(source=w, target='', mode='ignore') for w in state.get('ignore', [])]
     rows.sort(key=lambda row: (row['source'].casefold(), row['mode']))
     result = dict(ok=True, revision=revision(raw, wildcard_raw), rows=rows, collections=collections.snapshot(state))
+    result['connected'] = doc.get('output', {}).get('post_process', {}).get('command') == hook_command(path)
     if (state['rules'] or state.get('ignore') or state.get('emoji_overrides') or collections.any_enabled(state)) and doc.get('output', {}).get('post_process', {}).get('command') != hook_command(path):
-        result['message'] = 'Processing is disconnected. Click Apply collections to connect it.'
+        result['message'] = 'Collections are ready. Activate them in the Collections tab.'
     return result
 
 
