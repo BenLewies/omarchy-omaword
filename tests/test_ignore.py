@@ -27,6 +27,7 @@ class IgnoreTests(unittest.TestCase):
         self.assertEqual(remove_ignored('a.b aXb', ['a.b']), 'aXb')
         self.assertEqual(process('Um, Якубэс.', {'rules': {'Якуб*':'Jacobus'}, 'ignore':['um']}), 'Jacobus.')
 
+    @patch.object(b.collections, "any_enabled", new=lambda state: False)
     def test_lifecycle(self):
         with tempfile.TemporaryDirectory() as d, patch.object(b, 'run', return_value=SimpleNamespace(returncode=1, stdout='')):
             p=Path(d)/'config.toml'; p.write_text('# keep\n[output.post_process]\ncommand="cat"\n')

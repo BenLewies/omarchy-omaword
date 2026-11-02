@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""JSON bridge for the Omarchy Voxtype replacement editor."""
+"""JSON bridge for the OmaWord dictation toolkit."""
 import copy
 import datetime
 import fcntl
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import shlex
 import subprocess
@@ -16,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).parent / 'vendor'))
 sys.path.insert(0, str(Path(__file__).parent))
 import tomlkit
 from postprocess import pattern_regex
+import replacement_collections as collections
 
 DEFAULT_IGNORE = ['um', 'umm', 'uh', 'uhh', 'erm', 'ermm']
 
@@ -34,6 +36,10 @@ def wildcard_data(path):
     sidecar = wildcard_path(path)
     raw = sidecar.read_bytes() if sidecar.exists() else b''
     state = json.loads(raw) if raw else {'version': 1, 'rules': {}}
+    collections.validate_settings(state.get('collections', {}))
+    overrides = state.get('emoji_overrides', {})
+    if not isinstance(overrides, dict) or any(not isinstance(v, str) or not k.strip() for k, v in overrides.items()):
+        raise ValueError('Invalid personal emoji replacements.')
     rules = state.get('rules')
     if state.get('version') != 1 or not isinstance(rules, dict) or any(not isinstance(v, str) for v in rules.values()):
         raise ValueError('Invalid wildcard replacements file.')
@@ -67,13 +73,13 @@ def hook_command(path):
 def snapshot(path=CONFIG):
     raw, doc, replacements = load(path)
     wildcard_raw, state = wildcard_data(path)
-    rows = [dict(source=k, target=v, mode='exact') for k, v in replacements.items()]
+    rows = [dict(source=k, target=v, mode='exact') for k, v in {**replacements, **state.get('emoji_overrides', {})}.items()]
     rows += [dict(source=k, target=v, mode='wildcard') for k, v in state['rules'].items()]
     rows += [dict(source=w, target='', mode='ignore') for w in state.get('ignore', [])]
     rows.sort(key=lambda row: (row['source'].casefold(), row['mode']))
-    result = dict(ok=True, revision=revision(raw, wildcard_raw), rows=rows)
-    if (state['rules'] or state.get('ignore')) and doc.get('output', {}).get('post_process', {}).get('command') != hook_command(path):
-        result['message'] = 'Cleanup is disconnected. Save a wildcard or ignore rule to reconnect it.'
+    result = dict(ok=True, revision=revision(raw, wildcard_raw), rows=rows, collections=collections.snapshot(state))
+    if (state['rules'] or state.get('ignore') or state.get('emoji_overrides') or collections.any_enabled(state)) and doc.get('output', {}).get('post_process', {}).get('command') != hook_command(path):
+        result['message'] = 'Processing is disconnected. Click Apply collections to connect it.'
     return result
 
 
@@ -116,7 +122,7 @@ def mutate(request, path=CONFIG):
         if active and run('voxtype', 'status').stdout.strip().lower() != 'idle':
             raise ValueError('Voxtype is busy. Finish recording/transcription, then try again.')
         expected = copy.deepcopy(tomllib.loads(raw.decode('utf-8')))
-        exact = dict(replacements)
+        exact = {**replacements, **state.get('emoji_overrides', {})}
         wildcards = dict(state['rules'])
         ignored = dict.fromkeys(state.get('ignore', []), '')
         modes = {'exact': exact, 'wildcard': wildcards, 'ignore': ignored}
@@ -126,7 +132,14 @@ def mutate(request, path=CONFIG):
         old = request.get('old', '')
         if old and old not in modes[old_mode]:
             raise ValueError('This replacement no longer exists. Click Reload.')
-        if request['action'] == 'seed_ignore':
+        if request['action'] == 'set_collection':
+            collection_id = request.get('collection')
+            if collection_id not in {c['id'] for c in collections.catalog()} or type(request.get('enabled')) is not bool:
+                raise ValueError('Choose a valid collection and enabled state.')
+            state.setdefault('collections', {})[collection_id] = request['enabled']
+        elif request['action'] in ('apply_collections', 'disconnect'):
+            pass
+        elif request['action'] == 'seed_ignore':
             if 'ignore' not in state:
                 ignored.update(dict.fromkeys(DEFAULT_IGNORE, ''))
         elif request['action'] == 'delete':
@@ -136,7 +149,7 @@ def mutate(request, path=CONFIG):
         elif request['action'] == 'save':
             source, target = request.get('source', '').strip(), request.get('target', '').strip()
             if not source or (mode != 'ignore' and not target):
-                raise ValueError('Enter both the misheard phrase and its replacement.')
+                raise ValueError('Enter both the spoken phrase and its replacement.')
             if mode == 'ignore':
                 if not any(c.isalnum() for c in source):
                     raise ValueError('An ignored phrase must contain a letter or number.')
@@ -150,16 +163,22 @@ def mutate(request, path=CONFIG):
             modes[mode][source] = target
         else:
             raise ValueError('Unknown action')
-        if exact != dict(replacements):
+        # Keep emoji phrases in the hook so longest full collection names win over
+        # shorter personal phrases (e.g. "heart emoji" inside "red heart emoji").
+        emoji_overrides = {k: v for k, v in exact.items() if re.search(r'(?i)\bemoji$', k.strip())}
+        native_exact = {k: v for k, v in exact.items() if k not in emoji_overrides}
+        if emoji_overrides or 'emoji_overrides' in state:
+            state['emoji_overrides'] = emoji_overrides
+        if native_exact != dict(replacements):
             if 'text' not in doc:
                 doc['text'] = tomlkit.table()
             if 'replacements' not in doc['text']:
                 doc['text']['replacements'] = tomlkit.table()
-            sync_table(doc['text']['replacements'], exact)
-            expected.setdefault('text', {})['replacements'] = exact
+            sync_table(doc['text']['replacements'], native_exact)
+            expected.setdefault('text', {})['replacements'] = native_exact
         command = hook_command(path)
         current_hook = doc.get('output', {}).get('post_process', {}).get('command')
-        if wildcards or ignored:
+        if request['action'] != 'disconnect' and (wildcards or ignored or emoji_overrides or collections.any_enabled(state)):
             if current_hook != command:
                 if current_hook and 'postprocess.py' in current_hook and 'wildcard-replacements.json' in current_hook:
                     raise ValueError('An older wildcard hook is configured. Restore its original command before reconnecting.')

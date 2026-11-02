@@ -1,154 +1,114 @@
-# Voxtype Replacements for Omarchy
+# OmaWord
 
-An Omarchy desktop-bar plugin for managing Voxtype transcription corrections.
-The microphone icon has a swap-arrow badge. Click it or use F10 to open the editor.
+**Your words. Your rules.**
 
-## Features
+Custom phrases, cleaner dictation, and emoji by voice — a Voxtype toolkit for the Omarchy desktop bar.
 
-- Search, add, edit, and delete exact phrases or Unicode-aware wildcard replacements.
-- Case-insensitive duplicate detection and confirmation before deletion.
-- **New (+)** starts a correction and focuses the misheard-phrase field.
-- **+** works outside text fields or from an empty search; **Ctrl+N** works throughout the popup.
-- **Save & apply** backs up the config and restarts an active, idle Voxtype service.
-- Refuses edits while Voxtype reports recording/transcribing, and detects stale configuration.
-- Preserves unrelated TOML settings and comments; writes the config atomically.
+![OmaWord desktop preview](preview.png)
+
+OmaWord turns the words you say into the text you want. Fix recurring transcription mistakes, expand a short phrase into longer text, remove unwanted filler words, and speak your favourite emoji. Everything is managed from one small, theme-aware popup.
+
+| You say | OmaWord produces | Set up |
+| --- | --- | --- |
+| `omar key` | `Omarchy` | Add a personal phrase |
+| `my sign off` | `Kind regards, Ben` | Add a personal phrase |
+| `um, let's begin` | `let's begin` | Add `um` to Ignore list |
+| `rocket emoji` | 🚀 | Apply the Top 100 emojis collection |
+
+## Make dictation your own
+
+- **Personal phrases:** search, add, edit, or delete exact matches and Unicode-aware wildcard rules.
+- **Cleaner text:** remove chosen filler words and tidy redundant punctuation, including punctuation after emoji.
+- **Spoken emoji:** 100 popular emoji with full names and short aliases, bundled locally. Personal emoji phrases take priority.
+- **Collections:** switch bundled phrase collections on or off without changing your own rules.
+- **Built for the bar:** native Omarchy styling, keyboard navigation, and a microphone-and-sparkle icon.
+- **Careful saves:** timestamped backups, configuration conflict checks, and refusal to apply changes while Voxtype is busy.
+
+OmaWord's rule processing runs locally and makes no network requests. Speech recognition is provided by your existing Voxtype installation; its engine and privacy settings remain your choice. OmaWord is an independent community plugin.
 
 ## Requirements
 
-- Omarchy's Quickshell desktop shell with the `qs.Ui` plugin API.
-- Voxtype with `[text.replacements]` support and a user `voxtype.service`.
-- Python 3.11+ and systemd user services.
+- Omarchy Quattro / 4.x with the Quickshell `qs.Ui` plugin API.
+- A configured Voxtype installation supporting `[text.replacements]` and `output.post_process.command`.
+- A user `voxtype.service`, Python 3.11 or newer, and systemd user services.
+- An emoji-capable font for emoji rendering.
 
-TOMLKit 0.15.2 is bundled under `vendor/`, including its MIT license. No pip installation is required.
+TOMLKit 0.15.2 is bundled. No pip installation, account, or additional online service is required by OmaWord.
 
 ## Install
 
-Clone this repository into `~/.config/omarchy/plugins/bjl.voxtype-replacements`.
-Since the repository is private, authenticate to GitHub first.
+```bash
+omarchy plugin add https://github.com/BenLewies/omarchy-omaword.git --enable
+```
+
+Alternatively, paste that repository URL into **Omaplug → Install**. Marketplace discovery requires an approved listing; installing by repository URL works once the repository is public.
+
+Click the **OmaWord** microphone-and-sparkle icon in the bar. If it is not visible, use Omarchy's bar settings to place `bjl.omaword` in the right section.
+
+## First use
+
+1. In **Phrases**, enter the spoken phrase and the text to insert. Click **Save & apply**.
+2. In **Ignore list**, add fillers you want removed, such as `um` or `uh`.
+3. In **Collections**, click **Apply collections** to connect the bundled emoji collection on a fresh installation. Individual switches also apply immediately.
+4. Dictate with Voxtype as usual. Say **rocket emoji**, **thumbs up emoji**, or **laugh emoji**.
+
+Matching ignores capitalisation. Exact phrase behaviour is provided by Voxtype; wildcard and ignore matching respect word boundaries. Wildcards stay within words. See the [rule reference](docs/RULES.md) for matching, aliases, precedence, and collection details.
+
+The emoji collection is selected by default, but simply opening OmaWord does not modify your configuration. A save, collection toggle, or **Apply collections** connects its processing hook.
+
+## Keyboard shortcuts
+
+Inside the popup, **Ctrl+N** starts a new phrase and **Escape** closes the popup. **+** also starts a phrase outside text fields or in an empty search field.
+
+Use Omaplug's **Keyboard shortcut** action to assign a shortcut to the popup. OmaWord does not take over F10 automatically. Existing users can update their F10 commands to:
 
 ```bash
-gh repo clone BenLewies/omarchy-voxtype-replacements ~/.config/omarchy/plugins/bjl.voxtype-replacements
-omarchy-shell shell rescanPlugins
-omarchy plugin enable bjl.voxtype-replacements
+omarchy-shell bjl.omaword-tabs replacements  # Phrases
+omarchy-shell bjl.omaword-tabs ignore        # Ignore list
+omarchy-shell bjl.omaword-tabs collections   # Collections
 ```
 
-If discovery has not finished, repeat the enable command after a moment.
-The widget is placed in the right section of the bar.
+## Settings and safeguards
 
-Add the following to `~/.config/hypr/bindings.lua` after checking that F10 is available:
+OmaWord uses `~/.config/voxtype/config.toml` and `~/.config/voxtype/wildcard-replacements.json`, respecting `XDG_CONFIG_HOME`. The existing filenames are retained for compatibility. User phrases and configuration backups are never included in the repository.
 
-```lua
--- F10 opens replacements immediately, without entering a keyboard submap.
-hl.unbind("F10")
-local voxtypeIgnoreKey = hl.bind("I", function()
-  hl.exec_cmd("omarchy-shell bjl.voxtype-replacements-tabs ignore")
-end, { description = "Voxtype ignore list (hold F10 + I)", dont_inhibit = true, allow_input_capture = true })
-voxtypeIgnoreKey:set_enabled(false)
-local voxtypeChordTimeout = hl.timer(function()
-  voxtypeIgnoreKey:set_enabled(false)
-end, { timeout = 5000, type = "oneshot" })
-voxtypeChordTimeout:set_enabled(false)
-hl.bind("F10", function()
-  voxtypeIgnoreKey:set_enabled(true)
-  voxtypeChordTimeout:set_timeout(5000)
-  voxtypeChordTimeout:set_enabled(true)
-  hl.exec_cmd("omarchy-shell bjl.voxtype-replacements-tabs replacements")
-end, { description = "Voxtype replacements", dont_inhibit = true, allow_input_capture = true })
-hl.bind("F10", function()
-  voxtypeIgnoreKey:set_enabled(false)
-  voxtypeChordTimeout:set_enabled(false)
-end, { release = true, dont_inhibit = true, allow_input_capture = true })
+Saving backs up changed files, preserves unrelated TOML settings and comments, and restarts an active, idle Voxtype service. Finish recording before applying a change. If another program edits the files, reload before saving again. Reopening or reloading clears unsaved form edits.
+
+An existing post-processing command is preserved and runs before OmaWord's wildcard, ignore, emoji, and punctuation processing. Profiles that override the global post-processing command bypass these features. Native Voxtype replacements continue to follow Voxtype's own configuration.
+
+## Remove
+
+Disconnect OmaWord's hook **before** removing its files. This restores the previous post-processing command and keeps your personal rules for a future reinstall. The command applies the normal backup, conflict, and busy checks:
+
+```bash
+cd ~/.config/omarchy/plugins/bjl.omaword
+python3 -B -c 'import backend; print(backend.mutate({"action": "disconnect", "revision": backend.snapshot()["revision"]})["message"])'
 ```
 
-Then run `hyprctl reload` and `hyprctl configerrors`.
-If edited QML remains cached, run `omarchy restart shell`.
+If it reports an error, resolve it before continuing. Remove any OmaWord keyboard shortcut in Omaplug or your Hyprland configuration, then:
 
-## Usage and data
+```bash
+omarchy plugin remove bjl.omaword
+```
 
-Enter a misheard phrase such as `omar key` and its replacement `Omarchy`, then click **Save & apply**.
-Select an existing row to edit it. Use **New (+)** to clear the form for another rule.
-Deleting a rule requires clicking **Delete**, then **Confirm delete**.
+Exact replacements already stored in Voxtype remain active. To remove those too, delete the unwanted phrases in OmaWord before disconnecting. Rule files and timestamped backups are intentionally retained.
 
-The plugin reads `$XDG_CONFIG_HOME/voxtype/config.toml`, defaulting to
-`~/.config/voxtype/config.toml`. Each save creates a timestamped
-`config.toml.bak.*` alongside it. User rules and backups are not part of this repository.
-If another program edits the config, click **Reload** before saving again.
-Reloading or reopening the popup clears unsaved form changes.
+## Upgrading from Voxtype Replacements
 
-The plugin checks that Voxtype is idle before restarting it. Avoid beginning a new
-recording during a save. If restart fails, the saved changes remain on disk and
-the editor shows a manual restart command.
+OmaWord is the new name of `omarchy-voxtype-replacements`. The plugin ID is now `bjl.omaword`. Do not run both plugins together.
 
-## Wildcard matching
-
-In the editor, click **Matching: Exact** to switch to **Matching: Wildcard**.
-Existing rules remain exact unless you explicitly change their mode.
-Rows marked `∗` are wildcard rules; `=` marks exact rules.
-
-- `*` matches zero or more Unicode word characters (letters, numbers, underscore).
-- `?` matches exactly one such character.
-- Matching ignores capitalization and respects word boundaries.
-- Wildcards never consume spaces or punctuation. Literal spaces in a pattern match spaces.
-- A pattern must contain at least one letter or number; bare `*` is rejected.
-- Other regex characters are literal. Use Exact mode for literal `*` or `?` characters.
-
-Examples: `Якуб*` matches `Якубэс` and `Якубюс`; `Jakub?s` matches `Jakubes` and `Jakubas`.
-For overlapping wildcard rules at the same position, the pattern with more literal
-characters wins (ties use alphabetical order). Replacement text is inserted literally
-in a single pass, so wildcard rules do not repeatedly transform one another's output.
-
-Voxtype's built-in exact replacements run first. Wildcards run afterward through
-`output.post_process.command`. An existing post-processing command is preserved and
-runs before wildcard matching. Profiles that override `post_process_command` bypass
-the global hook and therefore bypass these wildcard rules.
-
-Wildcard rules are stored locally in `~/.config/voxtype/wildcard-replacements.json`
-(or the equivalent under `$XDG_CONFIG_HOME`). They are not committed to this repository.
-The first wildcard save connects the hook automatically. Deleting the last wildcard and ignore entry
-restores the previous command. Both config and rule files are backed up before edits.
-Before uninstalling this plugin, delete all wildcard rules and ignore entries so its hook is disconnected.
+Back up your Voxtype configuration before migrating. Update the plugin directory, bar entry, shortcuts, and the absolute `postprocess.py` path in Voxtype's post-processing command to the new installation. Keep `wildcard-replacements.json` and its `previous_command` intact. Restart Voxtype only while idle. The new version reads the same rule files; there is no need to recreate your phrases or collections.
 
 ## Development
-
-- `Editor.qml`: bar icon, popup, shortcuts, and forms.
-- `backend.py`: JSON interface, TOML/JSON edits, backups, validation, and service restart.
-- `postprocess.py`: stdin/stdout wildcard matcher and existing-hook integration.
-- `vendor/`: bundled TOMLKit dependency and license.
-
-Run the config-preservation and edit-validation tests without modifying your actual config:
 
 ```bash
 python3 -B -m unittest discover -s tests -v
 ```
 
-## Ignore list
+Tests use temporary configuration files and mocked service calls. They cover configuration preservation, conflicting edits, exact and wildcard rules, ignore lists, emoji collections, punctuation cleanup, and hook disconnection.
 
-Open **Ignore list** in the F10 popup to add, edit, search, or delete ignored words
-or phrases. Save & apply uses the same backups, conflict detection, and busy
-checks as replacements. Matching is literal, case-insensitive, and respects word
-boundaries; `*` and `?` are literal characters here. Ignored phrases are removed
-after replacements, and deletion gaps and adjacent punctuation are tidied.
+## License and credits
 
-To initialize the conservative defaults once (existing ignore lists, including
-an intentionally empty list, are preserved):
+**MIT License — Copyright (c) 2026 Ben Lewies.** See [LICENSE](LICENSE).
 
-```bash
-cd ~/.config/omarchy/plugins/bjl.voxtype-replacements
-python3 -B -c 'import backend; print(backend.mutate({"action": "seed_ignore", "revision": backend.snapshot()["revision"]})["message"])'
-```
-
-The initial list is `um`, `umm`, `uh`, `uhh`, `erm`, and `ermm`. Words such as
-“like”, “so”, and “well” are retained because they can carry meaning. Deleting
-all entries keeps the list empty; defaults are never silently re-added.
-
-The ignore list is stored in the `ignore` array of `wildcard-replacements.json`.
-The post-processing hook stays connected while either wildcard rules or ignore
-entries exist. Before uninstalling, delete both kinds of entries to restore the
-previous command. A profile overriding the global hook bypasses both features.
-
-Keyboard shortcuts: tap F10 to open Replacements. Hold F10 and press I to open
-the Ignore list. The bar tooltip shows both shortcuts.
-
-The bar icon always opens Replacements, including when Ignore list was last
-selected. F10 uses the normal keymap throughout; its temporary I binding is
-disabled on F10 release and has a five-second fallback timeout.
+Bundled TOMLKit retains its [MIT license](vendor/tomlkit-0.15.2.dist-info/licenses/LICENSE). Unicode emoji data retains the [Unicode license](UNICODE-LICENSE.txt). These third-party notices remain intact. The emoji collection uses Unicode's 2021 frequency ranking and Emoji 17.0 names; see the rule reference for sources.

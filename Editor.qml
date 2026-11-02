@@ -8,14 +8,19 @@ import qs.Ui as Ui
 
 Ui.Panel {
     id: root
-    moduleName: "bjl.voxtype-replacements"
-    ipcTarget: "bjl.voxtype-replacements"
+    moduleName: "bjl.omaword"
+    ipcTarget: "bjl.omaword"
     property var rows: []
     property string revision: ""
     property string selected: ""
     property string selectedMode: "exact"
     property bool wildcard: false
     property bool ignoreTab: false
+    property bool collectionsTab: false
+    property var collections: []
+    readonly property var filteredCollections: collections.filter(function(c) {
+        return c.name.toLowerCase().indexOf(search.text.toLowerCase()) >= 0
+    })
     property string message: ""
     property bool failed: false
     property bool deleting: false
@@ -30,6 +35,7 @@ Ui.Panel {
     implicitHeight: button.implicitHeight
 
     function openTab(ignored) {
+        collectionsTab = false
         ignoreTab = ignored
         search.text = ""
         clearEditor()
@@ -37,20 +43,21 @@ Ui.Panel {
         open()
     }
     IpcHandler {
-        target: "bjl.voxtype-replacements-tabs"
+        target: "bjl.omaword-tabs"
         function replacements(): void { root.openTab(false) }
         function ignore(): void { root.openTab(true) }
-        function current(): string { return root.ignoreTab ? "ignore" : "replacements" }
+        function collections(): void { root.openTab(false); root.collectionsTab = true }
+        function current(): string { return root.collectionsTab ? "collections" : root.ignoreTab ? "ignore" : "replacements" }
     }
 
-    function request(action) {
+    function request(action, collection, enabled) {
         if (busy) return
         operation = action
         response = ""
         message = action === "load" ? "Loading…" : "Saving…"
         failed = false
         bridge.command = ["python3", "-B", Qt.resolvedUrl("backend.py").toString().replace("file://", ""), JSON.stringify({
-            action: action, revision: revision, old: selected,
+            action: action, revision: revision, old: selected, collection: collection, enabled: enabled,
             mode: ignoreTab ? "ignore" : (wildcard ? "wildcard" : "exact"), old_mode: selectedMode,
             source: sourceField.text, target: targetField.text
         })]
@@ -64,8 +71,8 @@ Ui.Panel {
         targetField.text = ""
         deleting = false
     }
-    function newCorrection() {
-        if (busy) return
+    function newPhrase() {
+        if (busy || collectionsTab) return
         clearEditor()
         sourceField.forceActiveFocus()
     }
@@ -74,7 +81,7 @@ Ui.Panel {
             clearEditor()
             request("load")
         }
-        Qt.callLater(function() { if (root.opened) sourceField.forceActiveFocus() })
+        Qt.callLater(function() { if (root.opened) { if (root.collectionsTab) search.forceActiveFocus(); else sourceField.forceActiveFocus() } })
     }
 
     Process {
@@ -87,9 +94,10 @@ Ui.Panel {
                 root.message = result.message || "Matching ignores capitalization. Select a rule to edit."
                 if (result.ok) {
                     root.rows = result.rows
+                    root.collections = result.collections || []
                     root.revision = result.revision
                     root.clearEditor()
-                    Qt.callLater(function() { if (root.opened) sourceField.forceActiveFocus() })
+                    Qt.callLater(function() { if (root.opened) { if (root.collectionsTab) search.forceActiveFocus(); else sourceField.forceActiveFocus() } })
                 }
             } catch (e) {
                 root.failed = true
@@ -103,7 +111,7 @@ Ui.Panel {
         bar: root.bar
         iconComponent: Component {
             Canvas {
-                // Vector microphone with a lower-right replacement/swap badge.
+                // Vector microphone with a lower-right sparkle badge.
                 property color ink: button.foreground
                 property color backing: Color.background
                 onInkChanged: requestPaint()
@@ -141,17 +149,20 @@ Ui.Panel {
                     ctx.fill()
                     ctx.lineWidth = 1.6
                     ctx.beginPath()
-                    ctx.moveTo(13, 15)
-                    ctx.lineTo(22, 15)
-                    ctx.lineTo(19.5, 12.5)
-                    ctx.moveTo(22, 20)
-                    ctx.lineTo(13, 20)
-                    ctx.lineTo(15.5, 22.5)
+                    ctx.moveTo(18, 11)
+                    ctx.lineTo(19.5, 15.5)
+                    ctx.lineTo(24, 17)
+                    ctx.lineTo(19.5, 18.5)
+                    ctx.lineTo(18, 23)
+                    ctx.lineTo(16.5, 18.5)
+                    ctx.lineTo(12, 17)
+                    ctx.lineTo(16.5, 15.5)
+                    ctx.closePath()
                     ctx.stroke()
                 }
             }
         }
-        tooltipText: "F10: Replacements · Hold F10 + I: Ignore list"
+        tooltipText: "OmaWord · Your words. Your rules."
         onPressed: root.openTab(false)
     }
     Ui.KeyboardPanel {
@@ -160,7 +171,7 @@ Ui.Panel {
         owner: root
         bar: root.bar
         open: root.opened
-        focusTarget: sourceField
+        focusTarget: root.collectionsTab ? search : sourceField
         contentWidth: fittedContentWidth(Style.space(590))
         contentHeight: fittedContentHeight(Style.space(590), Style.space(700))
         ColumnLayout {
@@ -170,39 +181,42 @@ Ui.Panel {
             Shortcut {
                 sequence: "Ctrl+N"
                 context: Qt.WindowShortcut
-                enabled: root.opened && !root.busy
+                enabled: root.opened && !root.busy && !root.collectionsTab
                 autoRepeat: false
-                onActivated: root.newCorrection()
+                onActivated: root.newPhrase()
             }
             Shortcut {
                 sequence: "+"
                 context: Qt.WindowShortcut
                 // Keep literal plus signs available while editing phrases.
-                enabled: root.opened && !root.busy && !sourceField.activeFocus
+                enabled: root.opened && !root.busy && !root.collectionsTab && !sourceField.activeFocus
                     && !targetField.activeFocus && (!search.activeFocus || search.text === "")
                 autoRepeat: false
-                onActivated: root.newCorrection()
+                onActivated: root.newPhrase()
             }
             RowLayout {
                 Layout.fillWidth: true
                 Text {
-                    text: "Voxtype replacements"
+                    text: "OmaWord"
                     color: Color.foreground
                     font.family: Style.font.family
                     font.pixelSize: Style.font.title
                     font.bold: true
                     Layout.fillWidth: true
                 }
+                Action { text: "Apply collections"; visible: root.collectionsTab; enabled: !root.busy; onClicked: root.request("apply_collections") }
                 Action { text: "Reload"; enabled: !root.busy; onClicked: root.request("load") }
                 Action { text: "×"; onClicked: root.close(); Accessible.name: "Close" }
             }
             RowLayout {
-                Action { text: "Replacements"; enabled: !root.busy && root.ignoreTab; onClicked: { root.ignoreTab = false; search.text = ""; root.clearEditor() } }
-                Action { text: "Ignore list"; enabled: !root.busy && !root.ignoreTab; onClicked: { root.ignoreTab = true; search.text = ""; root.clearEditor() } }
+                Action { text: "Phrases"; enabled: !root.busy && (root.ignoreTab || root.collectionsTab); onClicked: { root.collectionsTab = false; root.ignoreTab = false; search.text = ""; root.clearEditor() } }
+                Action { text: "Ignore list"; enabled: !root.busy && (!root.ignoreTab || root.collectionsTab); onClicked: { root.collectionsTab = false; root.ignoreTab = true; search.text = ""; root.clearEditor() } }
+                Action { text: "Collections"; enabled: !root.busy && !root.collectionsTab; onClicked: { root.collectionsTab = true; search.text = ""; root.clearEditor(); search.forceActiveFocus() } }
             }
-            Field { id: search; placeholderText: "Search phrases or replacements…"; Layout.fillWidth: true }
+            Field { id: search; placeholderText: root.collectionsTab ? "Search collections…" : "Search phrases or replacements…"; Layout.fillWidth: true }
             ListView {
                 id: list
+                visible: !root.collectionsTab
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
@@ -242,15 +256,100 @@ Ui.Panel {
                     font.family: Style.font.family
                 }
             }
+            ListView {
+                id: collectionList
+                visible: root.collectionsTab
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                spacing: Style.space(8)
+                model: root.filteredCollections
+                Controls.ScrollBar.vertical: Controls.ScrollBar {}
+                delegate: Rectangle {
+                    id: collectionRow
+                    required property var modelData
+                    width: collectionList.width
+                    height: Style.space(88)
+                    radius: Style.cornerRadius
+                    color: Qt.alpha(Color.foreground, 0.04)
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.margins: Style.space(12)
+                        spacing: Style.space(12)
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            Text {
+                                text: collectionRow.modelData.name
+                                textFormat: Text.PlainText
+                                color: Color.foreground
+                                font.family: Style.font.family
+                                font.bold: true
+                                Layout.fillWidth: true
+                                elide: Text.ElideRight
+                            }
+                            Text {
+                                text: collectionRow.modelData.entries.length + " replacements"
+                                color: Color.foreground
+                                opacity: 0.65
+                                font.pixelSize: Style.font.caption
+                            }
+                        }
+                        Controls.Switch {
+                            id: collectionSwitch
+                            checked: collectionRow.modelData.enabled
+                            enabled: !root.busy && root.revision !== ""
+                            Accessible.name: collectionRow.modelData.name
+                            text: checked ? "On" : "Off"
+                            onClicked: {
+                                root.request("set_collection", collectionRow.modelData.id, !collectionRow.modelData.enabled)
+                                checked = Qt.binding(function() { return collectionRow.modelData.enabled })
+                            }
+                            indicator: Rectangle {
+                                implicitWidth: Style.space(44)
+                                implicitHeight: Style.space(24)
+                                x: collectionSwitch.leftPadding
+                                y: (collectionSwitch.height - height) / 2
+                                radius: height / 2
+                                color: collectionSwitch.checked ? Color.accent : Qt.alpha(Color.foreground, 0.2)
+                                border.color: collectionSwitch.activeFocus ? Color.foreground : "transparent"
+                                Rectangle {
+                                    width: Style.space(18)
+                                    height: width
+                                    radius: width / 2
+                                    x: collectionSwitch.checked ? parent.width - width - Style.space(3) : Style.space(3)
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    color: collectionSwitch.checked ? Color.background : Color.foreground
+                                }
+                            }
+                            contentItem: Text {
+                                text: collectionSwitch.text
+                                leftPadding: collectionSwitch.indicator.width + collectionSwitch.spacing
+                                verticalAlignment: Text.AlignVCenter
+                                color: Color.foreground
+                                font.family: Style.font.family
+                            }
+                        }
+                    }
+                }
+                Text {
+                    anchors.centerIn: parent
+                    visible: collectionList.count === 0
+                    text: "No matching collections"
+                    color: Color.foreground
+                }
+            }
+            ColumnLayout {
+                visible: !root.collectionsTab
+                Layout.fillWidth: true
             Rectangle { Layout.fillWidth: true; height: 1; color: Qt.alpha(Color.foreground, 0.2) }
             RowLayout {
-                Text { text: root.ignoreTab ? (root.selected ? "Edit ignored phrase" : "New ignored phrase") : (root.selected ? "Edit correction" : "New correction"); color: Color.foreground; font.bold: true; Layout.fillWidth: true }
+                Text { text: root.ignoreTab ? (root.selected ? "Edit ignored phrase" : "New ignored phrase") : (root.selected ? "Edit phrase" : "New phrase"); color: Color.foreground; font.bold: true; Layout.fillWidth: true }
                 Action {
                     text: "New (+)"
                     enabled: !root.busy
-                    onClicked: root.newCorrection()
+                    onClicked: root.newPhrase()
                     Controls.ToolTip.visible: hovered
-                    Controls.ToolTip.text: "New correction: + or Ctrl+N"
+                    Controls.ToolTip.text: "New phrase: + or Ctrl+N"
                 }
             }
             RowLayout {
@@ -275,7 +374,7 @@ Ui.Panel {
                 Layout.fillWidth: true
                 ColumnLayout {
                     Layout.fillWidth: true
-                    Text { text: root.ignoreTab ? "Ignore phrase" : "Misheard phrase"; color: Color.foreground }
+                    Text { text: root.ignoreTab ? "Ignore phrase" : "Spoken phrase"; color: Color.foreground }
                     Field { id: sourceField; Layout.fillWidth: true; placeholderText: root.ignoreTab ? "um" : root.wildcard ? "Якуб*" : "omar key"; readOnly: root.busy; onAccepted: if (root.ignoreTab && text.trim()) root.request("save") }
                 }
                 Text { text: "→"; color: Color.accent; visible: !root.ignoreTab }
@@ -293,8 +392,9 @@ Ui.Panel {
                 Item { Layout.fillWidth: true }
                 Action { text: root.busy ? "Working…" : "Save & apply"; enabled: !root.busy && root.revision !== "" && sourceField.text.trim() !== "" && (root.ignoreTab || targetField.text.trim() !== ""); onClicked: root.request("save") }
             }
+            }
             Text {
-                text: root.message
+                text: root.collectionsTab && root.message === "Matching ignores capitalization. Select a rule to edit." ? "Turn collections on or off. Changes apply automatically." : root.message
                 textFormat: Text.PlainText
                 color: root.failed ? Color.urgent : Color.foreground
                 opacity: root.failed ? 1 : 0.75

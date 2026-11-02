@@ -58,6 +58,7 @@ class StorageTests(unittest.TestCase):
     def save(self, **kwargs):
         return b.mutate(dict(action='save',revision=b.snapshot(self.path)['revision'],**kwargs),self.path)
 
+    @patch.object(b.collections, "any_enabled", new=lambda state: False)
     def test_wildcard_lifecycle_preserves_exact_and_restores_hook(self):
         with self.path.open('a') as f: f.write('[output.post_process]\ncommand="cat"\ntimeout_ms=12345\n')
         self.save(source='Якуб*',target='Jacobus',mode='wildcard')
@@ -74,6 +75,7 @@ class StorageTests(unittest.TestCase):
         self.assertEqual(doc['text']['replacements']['Якубэс'],'Jacobus')
         self.assertEqual(b.wildcard_data(self.path)[1]['rules'],{})
 
+    @patch.object(b.collections, "any_enabled", new=lambda state: False)
     def test_delete_last_rule_removes_hook_without_previous_command(self):
         self.save(source='Якуб*',target='Jacobus',mode='wildcard')
         b.mutate(dict(action='delete',revision=b.snapshot(self.path)['revision'],old='Якуб*',old_mode='wildcard'),self.path)

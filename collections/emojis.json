@@ -1,0 +1,1076 @@
+{
+  "id": "emojis",
+  "name": "Top 100 emojis",
+  "default_enabled": true,
+  "unicode_version": "17.0",
+  "source": "https://unicode.org/Public/17.0.0/emoji/emoji-test.txt",
+  "entries": [
+    {
+      "name": "face with tears of joy",
+      "emoji": "😂",
+      "aliases": [
+        "lol",
+        "tears of joy",
+        "laughing",
+        "crying laughing",
+        "joy",
+        "laugh",
+        "cry laughing",
+        "cry laugh"
+      ],
+      "frequency_rank": 1,
+      "short_name": "laughing"
+    },
+    {
+      "name": "red heart",
+      "emoji": "❤️",
+      "aliases": [
+        "heart",
+        "love"
+      ],
+      "frequency_rank": 2,
+      "short_name": "heart"
+    },
+    {
+      "name": "rolling on the floor laughing",
+      "emoji": "🤣",
+      "aliases": [
+        "rofl",
+        "roll on the floor laughing",
+        "roll on the floor laugh",
+        "floor laugh"
+      ],
+      "frequency_rank": 3,
+      "short_name": "rofl"
+    },
+    {
+      "name": "thumbs up",
+      "emoji": "👍",
+      "aliases": [
+        "thumbs-up",
+        "thumb up",
+        "like"
+      ],
+      "frequency_rank": 4,
+      "short_name": "thumbs up"
+    },
+    {
+      "name": "loudly crying face",
+      "emoji": "😭",
+      "aliases": [
+        "sobbing",
+        "loudly crying",
+        "sob",
+        "loudly cry face",
+        "loudly cry"
+      ],
+      "frequency_rank": 5,
+      "short_name": "sobbing"
+    },
+    {
+      "name": "folded hands",
+      "emoji": "🙏",
+      "aliases": [
+        "please",
+        "prayer",
+        "thank you",
+        "pray",
+        "thanks"
+      ],
+      "frequency_rank": 6,
+      "short_name": "prayer"
+    },
+    {
+      "name": "face blowing a kiss",
+      "emoji": "😘",
+      "aliases": [
+        "blowing a kiss",
+        "blown kiss",
+        "blow kiss",
+        "face blow a kiss",
+        "blow a kiss"
+      ],
+      "frequency_rank": 7,
+      "short_name": "blown kiss"
+    },
+    {
+      "name": "smiling face with hearts",
+      "emoji": "🥰",
+      "aliases": [
+        "in love",
+        "smiling with hearts",
+        "loved",
+        "smile face with hearts",
+        "smile with hearts"
+      ],
+      "frequency_rank": 8,
+      "short_name": "in love"
+    },
+    {
+      "name": "smiling face with heart-eyes",
+      "emoji": "😍",
+      "aliases": [
+        "heart eyes",
+        "smiling with heart-eyes",
+        "smile face with heart-eyes",
+        "smile with heart-eyes"
+      ],
+      "frequency_rank": 9,
+      "short_name": "heart eyes"
+    },
+    {
+      "name": "smiling face with smiling eyes",
+      "emoji": "😊",
+      "aliases": [
+        "blush",
+        "kind",
+        "smiling with smiling eyes",
+        "blushing",
+        "smile face with smiling eyes",
+        "smile with smiling eyes"
+      ],
+      "frequency_rank": 10,
+      "short_name": "blush"
+    },
+    {
+      "name": "party popper",
+      "emoji": "🎉",
+      "aliases": [
+        "celebrate",
+        "celebration",
+        "confetti",
+        "popper"
+      ],
+      "frequency_rank": 11,
+      "short_name": "popper"
+    },
+    {
+      "name": "beaming face with smiling eyes",
+      "emoji": "😁",
+      "aliases": [
+        "beaming with smiling eyes",
+        "beaming",
+        "beam",
+        "beam face with smiling eyes",
+        "beam with smiling eyes"
+      ],
+      "frequency_rank": 12,
+      "short_name": "beaming"
+    },
+    {
+      "name": "two hearts",
+      "emoji": "💕",
+      "aliases": [
+        "double heart"
+      ],
+      "frequency_rank": 13,
+      "short_name": "two hearts"
+    },
+    {
+      "name": "pleading face",
+      "emoji": "🥺",
+      "aliases": [
+        "puppy eyes",
+        "pleading",
+        "plead",
+        "plead face"
+      ],
+      "frequency_rank": 14,
+      "short_name": "pleading"
+    },
+    {
+      "name": "grinning face with sweat",
+      "emoji": "😅",
+      "aliases": [
+        "nervous laugh",
+        "grinning with sweat",
+        "grin face with sweat",
+        "grin with sweat"
+      ],
+      "frequency_rank": 15,
+      "short_name": "nervous laugh"
+    },
+    {
+      "name": "fire",
+      "emoji": "🔥",
+      "aliases": [],
+      "frequency_rank": 16,
+      "short_name": "fire"
+    },
+    {
+      "name": "smiling face",
+      "emoji": "☺️",
+      "aliases": [
+        "smiling",
+        "smile face",
+        "gentle smile"
+      ],
+      "frequency_rank": 17,
+      "short_name": "smiling"
+    },
+    {
+      "name": "person facepalming",
+      "emoji": "🤦",
+      "aliases": [
+        "facepalm",
+        "face palm",
+        "facepalming",
+        "person facepalm"
+      ],
+      "frequency_rank": 18,
+      "short_name": "facepalm"
+    },
+    {
+      "name": "heart suit",
+      "emoji": "♥️",
+      "aliases": [
+        "card heart"
+      ],
+      "frequency_rank": 19,
+      "short_name": "heart suit"
+    },
+    {
+      "name": "person shrugging",
+      "emoji": "🤷",
+      "aliases": [
+        "shrug",
+        "shrugging",
+        "person shrug"
+      ],
+      "frequency_rank": 20,
+      "short_name": "shrug"
+    },
+    {
+      "name": "face with rolling eyes",
+      "emoji": "🙄",
+      "aliases": [
+        "eye roll",
+        "rolling eyes",
+        "eyeroll",
+        "face with roll eyes",
+        "roll eyes"
+      ],
+      "frequency_rank": 21,
+      "short_name": "eye roll"
+    },
+    {
+      "name": "grinning squinting face",
+      "emoji": "😆",
+      "aliases": [
+        "grinning squinting",
+        "squinting",
+        "squint",
+        "grin squinting face",
+        "grin squinting"
+      ],
+      "frequency_rank": 22,
+      "short_name": "squinting"
+    },
+    {
+      "name": "smiling face with open hands",
+      "emoji": "🤗",
+      "aliases": [
+        "hug",
+        "smiling with open hands",
+        "hugging",
+        "smile face with open hands",
+        "smile with open hands"
+      ],
+      "frequency_rank": 23,
+      "short_name": "hug"
+    },
+    {
+      "name": "winking face",
+      "emoji": "😉",
+      "aliases": [
+        "wink",
+        "winking",
+        "wink face"
+      ],
+      "frequency_rank": 24,
+      "short_name": "wink"
+    },
+    {
+      "name": "birthday cake",
+      "emoji": "🎂",
+      "aliases": [
+        "cake",
+        "birthday"
+      ],
+      "frequency_rank": 25,
+      "short_name": "cake"
+    },
+    {
+      "name": "thinking face",
+      "emoji": "🤔",
+      "aliases": [
+        "thinking",
+        "think",
+        "think face"
+      ],
+      "frequency_rank": 26,
+      "short_name": "thinking"
+    },
+    {
+      "name": "clapping hands",
+      "emoji": "👏",
+      "aliases": [
+        "clap",
+        "applause",
+        "clapping",
+        "clap hands"
+      ],
+      "frequency_rank": 27,
+      "short_name": "clap"
+    },
+    {
+      "name": "slightly smiling face",
+      "emoji": "🙂",
+      "aliases": [
+        "slightly smiling",
+        "slight smile",
+        "slightly smile face",
+        "slightly smile"
+      ],
+      "frequency_rank": 28,
+      "short_name": "slight smile"
+    },
+    {
+      "name": "flushed face",
+      "emoji": "😳",
+      "aliases": [
+        "flushed",
+        "embarrassed"
+      ],
+      "frequency_rank": 29,
+      "short_name": "flushed"
+    },
+    {
+      "name": "partying face",
+      "emoji": "🥳",
+      "aliases": [
+        "party",
+        "partying",
+        "party face"
+      ],
+      "frequency_rank": 30,
+      "short_name": "party"
+    },
+    {
+      "name": "smiling face with sunglasses",
+      "emoji": "😎",
+      "aliases": [
+        "cool",
+        "smiling with sunglasses",
+        "sunglasses",
+        "smile face with sunglasses",
+        "smile with sunglasses"
+      ],
+      "frequency_rank": 31,
+      "short_name": "cool"
+    },
+    {
+      "name": "OK hand",
+      "emoji": "👌",
+      "aliases": [
+        "okay",
+        "ok"
+      ],
+      "frequency_rank": 32,
+      "short_name": "okay"
+    },
+    {
+      "name": "purple heart",
+      "emoji": "💜",
+      "aliases": [],
+      "frequency_rank": 33,
+      "short_name": "purple heart"
+    },
+    {
+      "name": "pensive face",
+      "emoji": "😔",
+      "aliases": [
+        "pensive"
+      ],
+      "frequency_rank": 34,
+      "short_name": "pensive"
+    },
+    {
+      "name": "flexed biceps",
+      "emoji": "💪",
+      "aliases": [
+        "flex",
+        "muscle",
+        "biceps"
+      ],
+      "frequency_rank": 35,
+      "short_name": "flex"
+    },
+    {
+      "name": "sparkles",
+      "emoji": "✨",
+      "aliases": [
+        "sparkle"
+      ],
+      "frequency_rank": 36,
+      "short_name": "sparkles"
+    },
+    {
+      "name": "sparkling heart",
+      "emoji": "💖",
+      "aliases": [
+        "sparkle heart"
+      ],
+      "frequency_rank": 37,
+      "short_name": "sparkling heart"
+    },
+    {
+      "name": "eyes",
+      "emoji": "👀",
+      "aliases": [
+        "eyes"
+      ],
+      "frequency_rank": 38,
+      "short_name": "eyes"
+    },
+    {
+      "name": "face savoring food",
+      "emoji": "😋",
+      "aliases": [
+        "savoring food",
+        "yummy",
+        "yum",
+        "face savor food",
+        "savor food"
+      ],
+      "frequency_rank": 39,
+      "short_name": "yummy"
+    },
+    {
+      "name": "smirking face",
+      "emoji": "😏",
+      "aliases": [
+        "smirk",
+        "smirking",
+        "smirk face"
+      ],
+      "frequency_rank": 40,
+      "short_name": "smirk"
+    },
+    {
+      "name": "crying face",
+      "emoji": "😢",
+      "aliases": [
+        "sad",
+        "cry",
+        "crying",
+        "cry face"
+      ],
+      "frequency_rank": 41,
+      "short_name": "crying"
+    },
+    {
+      "name": "backhand index pointing right",
+      "emoji": "👉",
+      "aliases": [
+        "point right",
+        "right",
+        "backhand index point right"
+      ],
+      "frequency_rank": 42,
+      "short_name": "point right"
+    },
+    {
+      "name": "growing heart",
+      "emoji": "💗",
+      "aliases": [
+        "grow heart"
+      ],
+      "frequency_rank": 43,
+      "short_name": "growing heart"
+    },
+    {
+      "name": "weary face",
+      "emoji": "😩",
+      "aliases": [
+        "weary",
+        "exhausted"
+      ],
+      "frequency_rank": 44,
+      "short_name": "weary"
+    },
+    {
+      "name": "hundred points",
+      "emoji": "💯",
+      "aliases": [
+        "hundred",
+        "100"
+      ],
+      "frequency_rank": 45,
+      "short_name": "hundred"
+    },
+    {
+      "name": "rose",
+      "emoji": "🌹",
+      "aliases": [],
+      "frequency_rank": 46,
+      "short_name": "rose"
+    },
+    {
+      "name": "revolving hearts",
+      "emoji": "💞",
+      "aliases": [
+        "spinning hearts",
+        "revolve hearts",
+        "spin hearts"
+      ],
+      "frequency_rank": 47,
+      "short_name": "revolving hearts"
+    },
+    {
+      "name": "balloon",
+      "emoji": "🎈",
+      "aliases": [],
+      "frequency_rank": 48,
+      "short_name": "balloon"
+    },
+    {
+      "name": "blue heart",
+      "emoji": "💙",
+      "aliases": [],
+      "frequency_rank": 49,
+      "short_name": "blue heart"
+    },
+    {
+      "name": "grinning face with big eyes",
+      "emoji": "😃",
+      "aliases": [
+        "happy",
+        "happy face",
+        "grinning with big eyes",
+        "grin face with big eyes",
+        "grin with big eyes"
+      ],
+      "frequency_rank": 50,
+      "short_name": "happy"
+    },
+    {
+      "name": "enraged face",
+      "emoji": "😡",
+      "aliases": [
+        "angry",
+        "rage",
+        "enraged",
+        "anger"
+      ],
+      "frequency_rank": 51,
+      "short_name": "angry"
+    },
+    {
+      "name": "bouquet",
+      "emoji": "💐",
+      "aliases": [
+        "flowers"
+      ],
+      "frequency_rank": 52,
+      "short_name": "bouquet"
+    },
+    {
+      "name": "winking face with tongue",
+      "emoji": "😜",
+      "aliases": [
+        "tease",
+        "winking with tongue",
+        "teasing",
+        "wink face with tongue",
+        "wink with tongue"
+      ],
+      "frequency_rank": 53,
+      "short_name": "tease"
+    },
+    {
+      "name": "see-no-evil monkey",
+      "emoji": "🙈",
+      "aliases": [
+        "see no evil",
+        "peekaboo"
+      ],
+      "frequency_rank": 54,
+      "short_name": "see no evil"
+    },
+    {
+      "name": "crossed fingers",
+      "emoji": "🤞",
+      "aliases": [
+        "fingers crossed"
+      ],
+      "frequency_rank": 55,
+      "short_name": "fingers crossed"
+    },
+    {
+      "name": "grinning face with smiling eyes",
+      "emoji": "😄",
+      "aliases": [
+        "smile",
+        "smiley",
+        "smiley face",
+        "grinning with smiling eyes",
+        "grin face with smiling eyes",
+        "grin with smiling eyes"
+      ],
+      "frequency_rank": 56,
+      "short_name": "smile"
+    },
+    {
+      "name": "drooling face",
+      "emoji": "🤤",
+      "aliases": [
+        "drooling",
+        "drool",
+        "drool face"
+      ],
+      "frequency_rank": 57,
+      "short_name": "drool"
+    },
+    {
+      "name": "raising hands",
+      "emoji": "🙌",
+      "aliases": [
+        "hands up",
+        "hooray",
+        "raise hands"
+      ],
+      "frequency_rank": 58,
+      "short_name": "hands up"
+    },
+    {
+      "name": "zany face",
+      "emoji": "🤪",
+      "aliases": [
+        "zany",
+        "crazy"
+      ],
+      "frequency_rank": 59,
+      "short_name": "zany"
+    },
+    {
+      "name": "heart exclamation",
+      "emoji": "❣️",
+      "aliases": [
+        "heart bang"
+      ],
+      "frequency_rank": 60,
+      "short_name": "heart exclamation"
+    },
+    {
+      "name": "grinning face",
+      "emoji": "😀",
+      "aliases": [
+        "grinning",
+        "grin",
+        "grin face"
+      ],
+      "frequency_rank": 61,
+      "short_name": "grin"
+    },
+    {
+      "name": "kiss mark",
+      "emoji": "💋",
+      "aliases": [
+        "kiss",
+        "lips"
+      ],
+      "frequency_rank": 62,
+      "short_name": "kiss"
+    },
+    {
+      "name": "skull",
+      "emoji": "💀",
+      "aliases": [],
+      "frequency_rank": 63,
+      "short_name": "skull"
+    },
+    {
+      "name": "backhand index pointing down",
+      "emoji": "👇",
+      "aliases": [
+        "point down",
+        "down",
+        "backhand index point down"
+      ],
+      "frequency_rank": 64,
+      "short_name": "point down"
+    },
+    {
+      "name": "broken heart",
+      "emoji": "💔",
+      "aliases": [
+        "heartbreak"
+      ],
+      "frequency_rank": 65,
+      "short_name": "heartbreak"
+    },
+    {
+      "name": "relieved face",
+      "emoji": "😌",
+      "aliases": [
+        "relieved",
+        "relief"
+      ],
+      "frequency_rank": 66,
+      "short_name": "relieved"
+    },
+    {
+      "name": "beating heart",
+      "emoji": "💓",
+      "aliases": [
+        "heartbeat",
+        "beat heart"
+      ],
+      "frequency_rank": 67,
+      "short_name": "heartbeat"
+    },
+    {
+      "name": "star-struck",
+      "emoji": "🤩",
+      "aliases": [
+        "star eyes",
+        "starstruck"
+      ],
+      "frequency_rank": 68,
+      "short_name": "starstruck"
+    },
+    {
+      "name": "upside-down face",
+      "emoji": "🙃",
+      "aliases": [
+        "upside-down"
+      ],
+      "frequency_rank": 69,
+      "short_name": "upside down"
+    },
+    {
+      "name": "grimacing face",
+      "emoji": "😬",
+      "aliases": [
+        "grimace",
+        "cringe",
+        "grimacing",
+        "grimace face"
+      ],
+      "frequency_rank": 70,
+      "short_name": "grimace"
+    },
+    {
+      "name": "face screaming in fear",
+      "emoji": "😱",
+      "aliases": [
+        "scream",
+        "screaming in fear",
+        "screaming",
+        "face scream in fear",
+        "scream in fear"
+      ],
+      "frequency_rank": 71,
+      "short_name": "scream"
+    },
+    {
+      "name": "sleeping face",
+      "emoji": "😴",
+      "aliases": [
+        "sleep",
+        "sleeping",
+        "sleep face"
+      ],
+      "frequency_rank": 72,
+      "short_name": "sleep"
+    },
+    {
+      "name": "face with hand over mouth",
+      "emoji": "🤭",
+      "aliases": [
+        "hand over mouth",
+        "gasp",
+        "giggle"
+      ],
+      "frequency_rank": 73,
+      "short_name": "gasp"
+    },
+    {
+      "name": "neutral face",
+      "emoji": "😐",
+      "aliases": [
+        "neutral"
+      ],
+      "frequency_rank": 74,
+      "short_name": "neutral"
+    },
+    {
+      "name": "sun with face",
+      "emoji": "🌞",
+      "aliases": [
+        "sun face",
+        "sunny"
+      ],
+      "frequency_rank": 75,
+      "short_name": "sun face"
+    },
+    {
+      "name": "unamused face",
+      "emoji": "😒",
+      "aliases": [
+        "unamused"
+      ],
+      "frequency_rank": 76,
+      "short_name": "unamused"
+    },
+    {
+      "name": "smiling face with halo",
+      "emoji": "😇",
+      "aliases": [
+        "angel",
+        "smiling with halo",
+        "halo",
+        "smile face with halo",
+        "smile with halo"
+      ],
+      "frequency_rank": 77,
+      "short_name": "angel"
+    },
+    {
+      "name": "cherry blossom",
+      "emoji": "🌸",
+      "aliases": [
+        "blossom",
+        "sakura"
+      ],
+      "frequency_rank": 78,
+      "short_name": "blossom"
+    },
+    {
+      "name": "smiling face with horns",
+      "emoji": "😈",
+      "aliases": [
+        "smiling with horns",
+        "devil",
+        "horns",
+        "smile face with horns",
+        "smile with horns"
+      ],
+      "frequency_rank": 79,
+      "short_name": "devil"
+    },
+    {
+      "name": "musical notes",
+      "emoji": "🎶",
+      "aliases": [
+        "music",
+        "notes"
+      ],
+      "frequency_rank": 80,
+      "short_name": "music"
+    },
+    {
+      "name": "victory hand",
+      "emoji": "✌️",
+      "aliases": [
+        "peace",
+        "victory"
+      ],
+      "frequency_rank": 81,
+      "short_name": "peace"
+    },
+    {
+      "name": "confetti ball",
+      "emoji": "🎊",
+      "aliases": [
+        "confetti shower"
+      ],
+      "frequency_rank": 82,
+      "short_name": "confetti ball"
+    },
+    {
+      "name": "hot face",
+      "emoji": "🥵",
+      "aliases": [
+        "hot",
+        "overheated"
+      ],
+      "frequency_rank": 83,
+      "short_name": "hot"
+    },
+    {
+      "name": "disappointed face",
+      "emoji": "😞",
+      "aliases": [
+        "disappointed"
+      ],
+      "frequency_rank": 84,
+      "short_name": "disappointed"
+    },
+    {
+      "name": "green heart",
+      "emoji": "💚",
+      "aliases": [],
+      "frequency_rank": 85,
+      "short_name": "green heart"
+    },
+    {
+      "name": "sun",
+      "emoji": "☀️",
+      "aliases": [],
+      "frequency_rank": 86,
+      "short_name": "sun"
+    },
+    {
+      "name": "black heart",
+      "emoji": "🖤",
+      "aliases": [],
+      "frequency_rank": 87,
+      "short_name": "black heart"
+    },
+    {
+      "name": "money bag",
+      "emoji": "💰",
+      "aliases": [
+        "money",
+        "cash"
+      ],
+      "frequency_rank": 88,
+      "short_name": "money"
+    },
+    {
+      "name": "kissing face with closed eyes",
+      "emoji": "😚",
+      "aliases": [
+        "kissing with closed eyes",
+        "kissing",
+        "kiss face with closed eyes",
+        "kiss with closed eyes",
+        "closed eyes kiss"
+      ],
+      "frequency_rank": 89,
+      "short_name": "kissing"
+    },
+    {
+      "name": "crown",
+      "emoji": "👑",
+      "aliases": [
+        "royalty"
+      ],
+      "frequency_rank": 90,
+      "short_name": "crown"
+    },
+    {
+      "name": "wrapped gift",
+      "emoji": "🎁",
+      "aliases": [
+        "gift",
+        "present"
+      ],
+      "frequency_rank": 91,
+      "short_name": "gift"
+    },
+    {
+      "name": "collision",
+      "emoji": "💥",
+      "aliases": [
+        "boom",
+        "explosion"
+      ],
+      "frequency_rank": 92,
+      "short_name": "boom"
+    },
+    {
+      "name": "person raising hand",
+      "emoji": "🙋",
+      "aliases": [
+        "raised hand",
+        "hand up",
+        "volunteer",
+        "person raise hand"
+      ],
+      "frequency_rank": 93,
+      "short_name": "raised hand"
+    },
+    {
+      "name": "frowning face",
+      "emoji": "☹️",
+      "aliases": [
+        "frowning",
+        "frown",
+        "frown face"
+      ],
+      "frequency_rank": 94,
+      "short_name": "frown"
+    },
+    {
+      "name": "expressionless face",
+      "emoji": "😑",
+      "aliases": [
+        "expressionless",
+        "blank"
+      ],
+      "frequency_rank": 95,
+      "short_name": "expressionless"
+    },
+    {
+      "name": "woozy face",
+      "emoji": "🥴",
+      "aliases": [
+        "woozy",
+        "dizzy"
+      ],
+      "frequency_rank": 96,
+      "short_name": "woozy"
+    },
+    {
+      "name": "backhand index pointing left",
+      "emoji": "👈",
+      "aliases": [
+        "point left",
+        "left",
+        "backhand index point left"
+      ],
+      "frequency_rank": 97,
+      "short_name": "point left"
+    },
+    {
+      "name": "pile of poo",
+      "emoji": "💩",
+      "aliases": [
+        "poop",
+        "poo",
+        "pooping"
+      ],
+      "frequency_rank": 98,
+      "short_name": "poop"
+    },
+    {
+      "name": "check mark button",
+      "emoji": "✅",
+      "aliases": [
+        "check",
+        "tick",
+        "checkmark"
+      ],
+      "frequency_rank": 99,
+      "short_name": "check"
+    },
+    {
+      "name": "waving hand",
+      "emoji": "👋",
+      "aliases": [
+        "wave",
+        "hello",
+        "goodbye",
+        "waving",
+        "wave hand"
+      ],
+      "frequency_rank": 100,
+      "short_name": "wave"
+    }
+  ],
+  "frequency_year": 2021,
+  "frequency_source": "https://home.unicode.org/emoji/emoji-frequency/"
+}

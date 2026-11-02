@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "id": "bjl.voxtype-replacements",
-  "name": "Voxtype Replacements",
-  "version": "1.1.0",
-  "author": "bjl",
-  "description": "Manage exact and wildcard voice transcription corrections from the desktop bar.",
+  "id": "bjl.omaword",
+  "name": "OmaWord",
+  "version": "2.0.0",
+  "author": "Ben Lewies",
+  "description": "Your words. Your rules. Custom phrases, cleaner dictation, and emoji by voice for Voxtype.",
   "kinds": [
     "bar-widget"
   ],
@@ -12,9 +12,9 @@
     "barWidget": "Editor.qml"
   },
   "barWidget": {
-    "displayName": "Voxtype Replacements",
-    "description": "Add, edit and remove transcription corrections. Open with F10.",
-    "category": "Audio",
+    "displayName": "OmaWord",
+    "description": "Personalise Voxtype with custom phrases, filler-word cleanup, and spoken emoji.",
+    "category": "Productivity",
     "allowMultiple": false,
     "defaultSection": "right"
   }
