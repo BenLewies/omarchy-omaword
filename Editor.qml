@@ -10,6 +10,45 @@ Ui.Panel {
     id: root
     moduleName: "bjl.omaword"
     ipcTarget: "bjl.omaword"
+    property var recordingOverlay: null
+    Countdown {
+        countdown: root.recordingClock
+        recording: root.recordingState === "recording"
+        overlay: root.recordingOverlay
+    }
+    property string recordingState: "idle"
+    property int recordingLimit: 60
+    property int recordingRemaining: 60
+    property string recordingMessage: ""
+    readonly property string recordingClock: Math.floor(recordingRemaining / 60) + ":" + (recordingRemaining % 60 < 10 ? "0" : "") + (recordingRemaining % 60)
+    Process {
+        id: recordingMonitor
+        command: ["python3", "-B", Qt.resolvedUrl("recording.py").toString().replace("file://", "")]
+        running: true
+        stdout: SplitParser {
+            onRead: data => {
+                try {
+                    var status = JSON.parse(data)
+                    root.recordingOverlay = status.overlay || null
+                    root.recordingState = status.state
+                    root.recordingLimit = status.limit
+                    root.recordingRemaining = status.remaining
+                    if (!durationField.activeFocus) durationField.text = String(status.limit)
+                } catch (e) {}
+            }
+        }
+        onExited: { root.recordingState = "unavailable"; monitorRetry.restart() }
+    }
+    Timer { id: monitorRetry; interval: 2000; onTriggered: recordingMonitor.running = true }
+    Process {
+        id: recordingSave
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try { root.recordingMessage = JSON.parse(text).message }
+                catch (e) { root.recordingMessage = "Could not change the recording limit." }
+            }
+        }
+    }
     property var rows: []
     property string revision: ""
     property string selected: ""
@@ -17,6 +56,7 @@ Ui.Panel {
     property bool wildcard: false
     property bool ignoreTab: false
     property bool collectionsTab: false
+    property bool settingsTab: false
     property var collections: []
     property string expandedCollection: ""
     property string originalSource: ""
@@ -34,10 +74,12 @@ Ui.Panel {
     function switchTab(tab) {
         guard(function() {
             collectionsTab = tab === "collections"
+            settingsTab = tab === "settings"
             ignoreTab = tab === "ignore"
             search.text = ""
             clearEditor()
-            search.forceActiveFocus()
+            if (settingsTab) durationField.forceActiveFocus()
+            else search.forceActiveFocus()
         })
     }
     function selectRow(row) {
@@ -78,6 +120,7 @@ Ui.Panel {
     function openTab(ignored) {
         if (!dirty) {
             collectionsTab = false
+            settingsTab = false
             ignoreTab = ignored
             search.text = ""
             clearEditor()
@@ -89,12 +132,9 @@ Ui.Panel {
         target: "bjl.omaword-tabs"
         function replacements(): void { root.openTab(false) }
         function ignore(): void { root.openTab(true) }
-        function collections(): void {
-            root.open()
-            if (root.dirty) root.guard(function() { root.collectionsTab = true; root.ignoreTab = false; search.text = ""; root.clearEditor() })
-            else { root.collectionsTab = true; root.ignoreTab = false; search.text = "" }
-        }
-        function current(): string { return root.collectionsTab ? "collections" : root.ignoreTab ? "ignore" : "replacements" }
+        function collections(): void { root.open(); root.switchTab("collections") }
+        function settings(): void { root.open(); root.switchTab("settings") }
+        function current(): string { return root.settingsTab ? "settings" : root.collectionsTab ? "collections" : root.ignoreTab ? "ignore" : "replacements" }
     }
 
     function request(action, collection, enabled) {
@@ -123,14 +163,14 @@ Ui.Panel {
         pendingAction = null
     }
     function newPhrase() {
-        if (busy || collectionsTab) return
+        if (busy || collectionsTab || settingsTab) return
         guard(function() { clearEditor(); sourceField.forceActiveFocus() })
     }
     onOpenedChanged: if (opened) {
         if (!busy) {
             request("load")
         }
-        Qt.callLater(function() { if (root.opened) { if (root.collectionsTab) search.forceActiveFocus(); else sourceField.forceActiveFocus() } })
+        Qt.callLater(function() { if (root.opened) { if (root.settingsTab) durationField.forceActiveFocus(); else if (root.collectionsTab) search.forceActiveFocus(); else sourceField.forceActiveFocus() } })
     }
 
     Process {
@@ -147,7 +187,7 @@ Ui.Panel {
                     root.revision = result.revision
                     root.connected = result.connected !== false
                     if (root.operation !== "load") root.clearEditor()
-                    Qt.callLater(function() { if (root.opened) { if (root.collectionsTab) search.forceActiveFocus(); else sourceField.forceActiveFocus() } })
+                    Qt.callLater(function() { if (root.opened) { if (root.settingsTab) durationField.forceActiveFocus(); else if (root.collectionsTab) search.forceActiveFocus(); else sourceField.forceActiveFocus() } })
                 }
             } catch (e) {
                 root.failed = true
@@ -212,7 +252,8 @@ Ui.Panel {
                 }
             }
         }
-        tooltipText: "OmaWord · Your words. Your rules."
+        active: root.recordingState === "recording" && root.recordingRemaining <= 10
+        tooltipText: root.recordingState === "recording" ? "Dictation · " + root.recordingClock + " remaining" : "OmaWord · Your words. Your rules."
         onPressed: root.openTab(false)
     }
     Ui.KeyboardPanel {
@@ -221,7 +262,7 @@ Ui.Panel {
         owner: root
         bar: root.bar
         open: root.opened
-        focusTarget: root.collectionsTab ? search : sourceField
+        focusTarget: root.settingsTab ? durationField : root.collectionsTab ? search : sourceField
         contentWidth: fittedContentWidth(Style.space(660))
         contentHeight: fittedContentHeight(Style.space(700), Style.space(780))
         Controls.ScrollView {
@@ -234,11 +275,11 @@ Ui.Panel {
             height: Math.max(bodyScroll.availableHeight, implicitHeight)
             spacing: Style.space(14)
             Keys.onEscapePressed: root.close()
-            Shortcut { sequence: "Ctrl+N"; enabled: root.opened && !root.collectionsTab; onActivated: root.newPhrase() }
-            Shortcut { sequence: "Ctrl+S"; enabled: root.opened && !root.collectionsTab && root.canSave; onActivated: root.request("save") }
-            Shortcut { sequence: "Ctrl+F"; enabled: root.opened; onActivated: search.forceActiveFocus() }
+            Shortcut { sequence: "Ctrl+N"; enabled: root.opened && !root.collectionsTab && !root.settingsTab; onActivated: root.newPhrase() }
+            Shortcut { sequence: "Ctrl+S"; enabled: root.opened && !root.collectionsTab && !root.settingsTab && root.canSave; onActivated: root.request("save") }
+            Shortcut { sequence: "Ctrl+F"; enabled: root.opened && !root.settingsTab; onActivated: search.forceActiveFocus() }
             Shortcut {
-                sequence: "+"; enabled: root.opened && !root.collectionsTab && !sourceField.activeFocus && !targetField.activeFocus && (!search.activeFocus || search.text === "")
+                sequence: "+"; enabled: root.opened && !root.collectionsTab && !root.settingsTab && !sourceField.activeFocus && !targetField.activeFocus && (!search.activeFocus || search.text === "")
                 onActivated: root.newPhrase()
             }
             RowLayout {
@@ -262,12 +303,87 @@ Ui.Panel {
                 radius: Style.space(8); color: Qt.alpha(Color.foreground, 0.04)
                 RowLayout {
                     anchors.fill: parent; anchors.margins: Style.space(4); spacing: Style.space(4)
-                    Tab { text: "Phrases"; checked: !root.ignoreTab && !root.collectionsTab; onClicked: root.switchTab("phrases") }
-                    Tab { text: "Ignore list"; checked: root.ignoreTab && !root.collectionsTab; onClicked: root.switchTab("ignore") }
+                    Tab { text: "Phrases"; checked: !root.ignoreTab && !root.collectionsTab && !root.settingsTab; onClicked: root.switchTab("phrases") }
+                    Tab { text: "Ignore list"; checked: root.ignoreTab && !root.collectionsTab && !root.settingsTab; onClicked: root.switchTab("ignore") }
                     Tab { text: "Collections"; checked: root.collectionsTab; onClicked: root.switchTab("collections") }
+                    Tab {
+                        id: settingsTabButton
+                        checked: root.settingsTab
+                        Layout.fillWidth: false; Layout.preferredWidth: Style.space(48)
+                        hint: "Settings"; Accessible.name: "Settings"
+                        onClicked: root.switchTab("settings")
+                        contentItem: Item {
+                            implicitWidth: Style.space(24); implicitHeight: Style.space(24)
+                            Canvas {
+                                anchors.centerIn: parent
+                                width: Style.space(24); height: width
+                                property color ink: settingsTabButton.checked ? Color.accent : Color.foreground
+                                onInkChanged: requestPaint()
+                                onWidthChanged: requestPaint()
+                                onHeightChanged: requestPaint()
+                                onPaint: {
+                                    var ctx = getContext("2d")
+                                    ctx.reset()
+                                    ctx.scale(width / 24, height / 24)
+                                    ctx.strokeStyle = ink
+                                    ctx.lineWidth = 1.8
+                                    ctx.lineJoin = "round"
+                                    ctx.beginPath()
+                                    // Eight broad teeth around a clearly visible central ring.
+                                    for (var tooth = 0; tooth < 8; tooth++) {
+                                        var offsets = [-0.5, -0.28, -0.22, 0.22, 0.28, 0.5]
+                                        var radii = [8, 8, 10.5, 10.5, 8, 8]
+                                        for (var point = 0; point < offsets.length; point++) {
+                                            var angle = (tooth + offsets[point]) * Math.PI / 4
+                                            var x = 12 + radii[point] * Math.cos(angle)
+                                            var y = 12 + radii[point] * Math.sin(angle)
+                                            if (tooth === 0 && point === 0) ctx.moveTo(x, y)
+                                            else ctx.lineTo(x, y)
+                                        }
+                                    }
+                                    ctx.closePath()
+                                    ctx.stroke()
+                                    ctx.beginPath()
+                                    ctx.arc(12, 12, 3.4, 0, Math.PI * 2)
+                                    ctx.stroke()
+                                }
+                            }
+                        }
+                    }
                 }
             }
+            ColumnLayout {
+                visible: root.settingsTab; Layout.fillWidth: true; spacing: Style.space(14)
+                Label { text: "Settings"; font.bold: true; font.pixelSize: Style.space(16) }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label { text: "Recording limit (seconds)"; Layout.fillWidth: true }
+                    Field {
+                        id: durationField
+                        text: "60"
+                        Layout.preferredWidth: Style.space(85)
+                        validator: IntValidator { bottom: 5; top: 3600 }
+                        Accessible.name: "Maximum recording time in seconds, 5 to 3600"
+                    }
+                    Action {
+                        text: "Apply"
+                        enabled: durationField.acceptableInput && !recordingSave.running && !root.busy && !root.dirty && (root.recordingState === "idle" || root.recordingState === "stopped")
+                        onClicked: {
+                            root.recordingMessage = "Applying recording limit…"
+                            recordingSave.command = ["python3", "-B", Qt.resolvedUrl("recording.py").toString().replace("file://", ""), "set", durationField.text, String(root.recordingLimit)]
+                            recordingSave.running = true
+                        }
+                    }
+                }
+                Label {
+                    Layout.fillWidth: true; wrapMode: Text.Wrap; muted: true
+                    textFormat: Text.PlainText
+                    text: root.recordingMessage || "5–3600 seconds. Try 300 for five minutes. Apply when dictation is idle."
+                }
+            }
+            Item { visible: root.settingsTab; Layout.fillWidth: true; Layout.fillHeight: true }
             RowLayout {
+                visible: !root.settingsTab
                 Layout.fillWidth: true
                 Label {
                     Layout.fillWidth: true; wrapMode: Text.Wrap; muted: true
@@ -286,6 +402,7 @@ Ui.Panel {
                 }
             }
             RowLayout {
+                visible: !root.settingsTab
                 Layout.fillWidth: true; spacing: Style.space(8)
                 Field {
                     id: search; objectName: "searchField"; Layout.fillWidth: true
@@ -293,16 +410,18 @@ Ui.Panel {
                     Accessible.name: placeholderText
                 }
                 Action { text: "Clear"; visible: search.text.length > 0; onClicked: { search.clear(); search.forceActiveFocus() } }
-                Action { text: "+ New"; visible: !root.collectionsTab; hint: "New phrase · Ctrl+N"; enabled: !root.busy; onClicked: root.newPhrase() }
+                Label { visible: !root.collectionsTab && !root.settingsTab; text: root.filtered.length + (root.filtered.length === 1 ? " phrase" : " phrases"); muted: true; font.pixelSize: Style.space(11) }
+                Action { text: "+ New"; visible: !root.collectionsTab && !root.settingsTab; hint: "New phrase · Ctrl+N"; enabled: !root.busy; onClicked: root.newPhrase() }
             }
             RowLayout {
-                visible: !root.collectionsTab; Layout.fillWidth: true
+                visible: !root.collectionsTab && !root.settingsTab; Layout.fillWidth: true
+                Layout.leftMargin: Style.space(12); Layout.rightMargin: Style.space(12); spacing: Style.space(12)
                 Label { text: root.ignoreTab ? "LEAVE OUT" : "WHEN I SAY"; muted: true; font.pixelSize: Style.space(10); font.letterSpacing: 1; Layout.fillWidth: true; Layout.preferredWidth: 1 }
+                Label { text: "MATCH"; visible: !root.ignoreTab; muted: true; font.pixelSize: Style.space(10); font.letterSpacing: 1; Layout.preferredWidth: Style.space(120) }
                 Label { text: "WRITE THIS"; visible: !root.ignoreTab; muted: true; font.pixelSize: Style.space(10); font.letterSpacing: 1; Layout.fillWidth: true; Layout.preferredWidth: 1 }
-                Label { text: root.filtered.length + (root.filtered.length === 1 ? " phrase" : " phrases"); muted: true; font.pixelSize: Style.space(11) }
             }
             ListView {
-                id: list; visible: !root.collectionsTab
+                id: list; visible: !root.collectionsTab && !root.settingsTab
                 Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: Style.space(72)
                 clip: true; spacing: Style.space(4); model: root.filtered
                 Controls.ScrollBar.vertical: Controls.ScrollBar {}
@@ -311,7 +430,9 @@ Ui.Panel {
                     required property var modelData
                     readonly property bool chosen: root.selected === modelData.source && root.selectedMode === modelData.mode
                     width: list.width; height: Style.space(48); enabled: !root.busy
-                    Accessible.name: modelData.source + (root.ignoreTab ? ", ignored phrase" : ", becomes " + modelData.target)
+                    leftPadding: Style.space(12); rightPadding: Style.space(12)
+                    readonly property string matchLabel: modelData.mode === "wildcard" ? "Match Pattern" : "Match Exactly"
+                    Accessible.name: modelData.source + (root.ignoreTab ? ", ignored phrase" : ", " + matchLabel + ", becomes " + modelData.target)
                     background: Rectangle {
                         radius: Style.space(7)
                         color: phraseRow.chosen ? Qt.alpha(Color.accent, 0.15) : Qt.alpha(Color.foreground, phraseRow.hovered ? 0.08 : 0.025)
@@ -321,9 +442,8 @@ Ui.Panel {
                     contentItem: RowLayout {
                         spacing: Style.space(12)
                         Label { text: phraseRow.modelData.source; Layout.fillWidth: true; Layout.preferredWidth: 1; elide: Text.ElideRight }
-                        Label { text: "→"; visible: !root.ignoreTab; color: Color.accent }
+                        Label { text: phraseRow.matchLabel; visible: !root.ignoreTab; Layout.preferredWidth: Style.space(120); muted: true; font.pixelSize: Style.space(12) }
                         Label { text: phraseRow.modelData.target; visible: !root.ignoreTab; Layout.fillWidth: true; Layout.preferredWidth: 1; elide: Text.ElideRight; font.bold: true }
-                        Label { text: phraseRow.modelData.mode === "wildcard" ? "Pattern" : ""; muted: true; font.pixelSize: Style.space(10) }
                     }
                     Controls.ToolTip.visible: hovered
                     Controls.ToolTip.text: modelData.source + (root.ignoreTab ? "" : " → " + modelData.target)
@@ -415,7 +535,7 @@ Ui.Panel {
                 }
             }
             Rectangle {
-                visible: !root.collectionsTab; Layout.fillWidth: true
+                visible: !root.collectionsTab && !root.settingsTab; Layout.fillWidth: true
                 implicitHeight: editorContent.implicitHeight + Style.space(28)
                 radius: Style.space(10); color: Qt.alpha(Color.foreground, 0.04)
                 border.width: 1; border.color: Qt.alpha(Color.foreground, 0.09)
