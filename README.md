@@ -85,11 +85,29 @@ omarchy-shell bjl.omaword-tabs collections   # Collections
 omarchy-shell bjl.omaword-tabs settings      # Settings
 ```
 
-## Settings
+## Recording settings
 
-Click the **gear icon** to open Settings. Enter a **Recording limit (seconds)** between **5 and 3600**, then click **Apply** while dictation is idle. For example, **300** allows five minutes. OmaWord backs up the configuration and restarts an active Voxtype service after saving; if the service is stopped, the limit applies when it starts.
+Open OmaWord and click the **gear icon** to open Settings:
+
+1. Enter a **Recording limit (seconds)** between **5 and 3600** (one hour). For example, **60** is one minute and **300** is five minutes.
+2. Finish any recording or transcription, then click **Apply** while dictation is idle.
+3. Check the confirmation message before starting your next recording.
+
+This changes Voxtype's `audio.max_duration_secs` setting. OmaWord backs up the configuration and restarts an active Voxtype service after saving; if the service is stopped, the limit applies when it starts. If the limit changes elsewhere while you are editing, OmaWord asks you to retry using the refreshed value.
 
 ![Settings tab with a five-minute recording limit](docs/screenshots/settings.png)
+
+### Recording limit countdown
+
+While you dictate, OmaWord displays the time remaining as **minutes:seconds** above the Voxtype recording overlay. With a 300-second limit, the timer begins at **5:00**; the screenshot below shows **4:56** remaining.
+
+![Recording countdown showing 4:56 remaining above the Voxtype waveform](docs/screenshots/recording-countdown.png)
+
+The countdown appears automatically when Voxtype is recording and its overlay is visible. You can close OmaWord's popup and keep dictating. The timer follows the overlay on its monitor and disappears when recording ends. The bar icon also highlights during the final **10 seconds**, and its tooltip reports the remaining time.
+
+The digits contain an audio-reactive fill driven by `voxtype-audio-bridge`, with a faint outlined time display that remains legible during pauses. The waveform and level meter beneath the digits belong to Voxtype's recording overlay. If the audio bridge is unavailable, the countdown still displays the remaining time without the audio animation.
+
+OmaWord estimates remaining time from the configured recording limit and Voxtype's recording-state timestamp. Voxtype enforces the recording limit; the countdown is a visual guide. If the timer does not appear, check that the OmaWord bar plugin is enabled and that Voxtype's recording overlay is visible. The audio-reactive fill also requires `voxtype-audio-bridge` on your PATH.
 
 ## Collections
 
