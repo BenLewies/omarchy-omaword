@@ -2,11 +2,11 @@
 
 **Your words. Your rules.**
 
-Custom phrases, cleaner dictation, and emoji by voice — a Voxtype toolkit for the Omarchy desktop bar.
+Say it your way. Get the text you want. Personalise Voxtype dictation from your Omarchy bar.
 
 ![OmaWord phrases with the Match column and settings gear](docs/screenshots/phrases.png)
 
-OmaWord turns the words you say into the text you want. Fix recurring transcription mistakes, expand a short phrase into longer text, remove unwanted filler words, and speak your favourite emoji. Everything is managed from one small, theme-aware popup.
+Less correcting. More expressing. OmaWord fixes familiar mishearings, skips the fillers, and adds emoji by voice.
 
 | You say | OmaWord produces | Set up |
 | --- | --- | --- |
@@ -17,17 +17,15 @@ OmaWord turns the words you say into the text you want. Fix recurring transcript
 
 ## Make dictation your own
 
-- **Personal phrases:** search, add, edit, or delete exact matches and Unicode-aware wildcard rules.
-- **Visible matching modes:** the Match column shows **Match Exactly** or **Match Pattern** beside every phrase.
-- **Recording settings:** use the gear tab to set the recording limit from 5 to 3600 seconds.
-- **Recording countdown:** remaining time appears above the Voxtype overlay while recording, with an audio-reactive fill when `voxtype-audio-bridge` is available.
-- **Cleaner text:** remove chosen filler words and tidy redundant punctuation, including punctuation after emoji.
-- **Spoken emoji:** 100 popular emoji with full names and short aliases, bundled locally. Personal emoji phrases take priority.
-- **Collections:** switch bundled phrase collections on or off without changing your own rules.
-- **Built for the bar:** native Omarchy styling, keyboard navigation, and a microphone-and-sparkle icon.
-- **Careful saves:** timestamped backups, configuration conflict checks, and refusal to apply changes while Voxtype is busy.
+- **Get names right.** Turn recurring mishearings into the words you meant.
+- **Say less, write more.** Expand short phrases into signatures and reusable text.
+- **Skip the fillers.** Remove “um” and “uh”, and clean up stray punctuation.
+- **Speak in emoji.** Say “thumbs up emoji” and get 👍. Choose from 100 favourites.
+- **Set your pace.** Choose a recording limit from 5 seconds to one hour.
+- **See your time.** Watch the countdown animate to your voice, with a bar highlight for the final 10 seconds.
+- **Feel at home.** A compact popup that follows your Omarchy theme, with keyboard shortcuts and automatic backups.
 
-OmaWord's rule processing runs locally and makes no network requests. Speech recognition is provided by your existing Voxtype installation; its engine and privacy settings remain your choice. OmaWord is an independent community plugin.
+Phrase processing stays local. No extra account or online service required. Speech recognition uses your existing Voxtype setup. OmaWord is an independent community plugin.
 
 ## Requirements
 
@@ -59,14 +57,14 @@ Click the **OmaWord** microphone-and-sparkle icon in the bar. If it is not visib
 
 ### Exact phrases and patterns
 
-The **Match** column sits between **When I Say** and **Write This**:
+Catch one phrase or several variations. The **Match** column makes each rule clear:
 
 | Match | Behaviour |
 | --- | --- |
 | **Match Exactly** | Matches the phrase literally; `?` and `*` are not wildcards. |
 | **Match Pattern** | `?` matches one letter or number; `*` matches zero or more within a word. |
 
-For example, save `cr??? scan` → `Crediscan` in **Pattern ∗** mode. Dictating “one two three crazy scan” then produces “one two three Crediscan”. Typing question marks into an exact phrase does not enable pattern matching automatically.
+Choose **Pattern ∗** for `cr??? scan` → `Crediscan`: “one two three crazy scan” becomes “one two three Crediscan”. Wildcards only work in Pattern mode.
 
 Matching ignores capitalisation. Exact phrase behaviour is provided by Voxtype; wildcard and ignore matching respect word boundaries. Wildcards stay within words. See the [rule reference](docs/RULES.md) for matching, aliases, precedence, and collection details.
 
@@ -87,31 +85,21 @@ omarchy-shell bjl.omaword-tabs settings      # Settings
 
 ## Recording settings
 
-Open OmaWord and click the **gear icon** to open Settings:
-
-1. Enter a **Recording limit (seconds)** between **5 and 3600** (one hour). For example, **60** is one minute and **300** is five minutes.
-2. Finish any recording or transcription, then click **Apply** while dictation is idle.
-3. Check the confirmation message before starting your next recording.
-
-This changes Voxtype's `audio.max_duration_secs` setting. OmaWord backs up the configuration and restarts an active Voxtype service after saving; if the service is stopped, the limit applies when it starts. If the limit changes elsewhere while you are editing, OmaWord asks you to retry using the refreshed value.
+**A quick thought or a longer take — choose your limit.** Open the **gear tab**, enter **5–3600 seconds**, and click **Apply** while dictation is idle. Set **300** for five minutes. Changes are backed up and applied to Voxtype automatically.
 
 ![Settings tab with a five-minute recording limit](docs/screenshots/settings.png)
 
-### Recording limit countdown
+### Know how much time you have left
 
-While you dictate, OmaWord displays the time remaining as **minutes:seconds** above the Voxtype recording overlay. With a 300-second limit, the timer begins at **5:00**; the screenshot below shows **4:56** remaining.
+A live **minutes:seconds** countdown sits above your recording waveform, with digits that animate to your voice. Keep dictating with the popup closed; the bar highlights the final **10 seconds** to help you wrap up.
 
 ![Recording countdown showing 4:56 remaining above the Voxtype waveform](docs/screenshots/recording-countdown.png)
 
-The countdown appears automatically when Voxtype is recording and its overlay is visible. You can close OmaWord's popup and keep dictating. The timer follows the overlay on its monitor and disappears when recording ends. The bar icon also highlights during the final **10 seconds**, and its tooltip reports the remaining time.
-
-The digits contain an audio-reactive fill driven by `voxtype-audio-bridge`, with a faint outlined time display that remains legible during pauses. The waveform and level meter beneath the digits belong to Voxtype's recording overlay. If the audio bridge is unavailable, the countdown still displays the remaining time without the audio animation.
-
-OmaWord estimates remaining time from the configured recording limit and Voxtype's recording-state timestamp. Voxtype enforces the recording limit; the countdown is a visual guide. If the timer does not appear, check that the OmaWord bar plugin is enabled and that Voxtype's recording overlay is visible. The audio-reactive fill also requires `voxtype-audio-bridge` on your PATH.
+The timer appears with Voxtype's recording overlay and hides when recording ends. Voice animation requires `voxtype-audio-bridge`; the timer works without it. Remaining time is an estimate; Voxtype controls the recording limit.
 
 ## Collections
 
-Browse and search the bundled spoken emoji collection, then enable it with its switch. Expand the collection to see the available phrases.
+**Add a little personality.** Enable the Top 100 emojis collection, find a favourite, and say its name. “Heart emoji” becomes ❤️.
 
 ![Spoken emoji collection and example phrases](docs/screenshots/collections.png)
 
@@ -119,7 +107,7 @@ Browse and search the bundled spoken emoji collection, then enable it with its s
 
 OmaWord uses `~/.config/voxtype/config.toml` and `~/.config/voxtype/wildcard-replacements.json`, respecting `XDG_CONFIG_HOME`. The existing filenames are retained for compatibility. User phrases and configuration backups are never included in the repository.
 
-Saving backs up changed files, preserves unrelated TOML settings and comments, and restarts an active, idle Voxtype service. Finish recording before applying a change. If another program edits the files, reload before saving again. Reopening retains unsaved form edits; reloading asks before discarding them.
+Recording settings update `audio.max_duration_secs`; if Voxtype is stopped, the limit takes effect when it starts. Saving backs up changed files, preserves unrelated TOML settings and comments, and restarts an active, idle Voxtype service. Finish recording before applying a change. If another program edits the files, reload before saving again. Reopening retains unsaved form edits; reloading asks before discarding them.
 
 An existing post-processing command is preserved and runs before OmaWord's wildcard, ignore, emoji, and punctuation processing. Profiles that override the global post-processing command bypass these features. Native Voxtype replacements continue to follow Voxtype's own configuration.
 
