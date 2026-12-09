@@ -72,6 +72,7 @@ Ui.Panel {
     property string originalTarget: ""
     property bool originalWildcard: false
     property var pendingAction: null
+    property bool numberFormatting: false
     property bool connected: true
     readonly property bool dirty: sourceField.text !== originalSource || targetField.text !== originalTarget || wildcard !== originalWildcard
     readonly property bool canSave: !busy && revision !== "" && sourceField.text.trim() !== "" && (ignoreTab || targetField.text.trim() !== "") && dirty
@@ -191,6 +192,7 @@ Ui.Panel {
                 root.failed = !result.ok
                 root.message = result.message || "Ready for your next words."
                 if (result.ok) {
+                    root.numberFormatting = result.number_formatting === true
                     root.rows = result.rows
                     root.collections = result.collections || []
                     root.revision = result.revision
@@ -364,6 +366,21 @@ Ui.Panel {
             ColumnLayout {
                 visible: root.settingsTab; Layout.fillWidth: true; spacing: Style.space(14)
                 Label { text: "Settings"; font.bold: true; font.pixelSize: Style.space(16) }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label { text: "Numbers, dates and times"; Layout.fillWidth: true; textFormat: Text.PlainText }
+                    Action {
+                        text: root.numberFormatting ? "On" : "Off"
+                        enabled: !root.busy && !root.dirty && root.revision !== ""
+                        Accessible.name: "Toggle number, date and time formatting"
+                        onClicked: root.request("set_number_formatting", "", !root.numberFormatting)
+                    }
+                }
+                Label {
+                    Layout.fillWidth: true; wrapMode: Text.Wrap; muted: true
+                    textFormat: Text.PlainText
+                    text: "Local English formatting: 16 December, 25%, 14:30. Times without AM or PM keep their meaning. No background model."
+                }
                 RowLayout {
                     Layout.fillWidth: true
                     Label { text: "Recording limit (seconds)"; Layout.fillWidth: true }

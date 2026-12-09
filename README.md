@@ -168,3 +168,49 @@ Tests use temporary configuration files and mocked service calls. They cover con
 **MIT License — Copyright (c) 2026 Ben Lewies.** See [LICENSE](LICENSE).
 
 Bundled TOMLKit retains its [MIT license](vendor/tomlkit-0.15.2.dist-info/licenses/LICENSE). Unicode emoji data retains the [Unicode license](UNICODE-LICENSE.txt). These third-party notices remain intact. The emoji collection uses Unicode's 2021 frequency ranking and Emoji 17.0 names; see the rule reference for sources.
+
+
+## Local number, date and time formatting
+
+Open the gear tab and switch **Numbers, dates and times** on or off. This uses
+English rules in the existing dictation hook, with no downloads, network calls,
+background worker or language model required at runtime.
+
+Examples:
+
+| Spoken text | Written text |
+| --- | --- |
+| the sixteenth | the 16th |
+| sixteenth of December twenty twenty six | 16 December 2026 |
+| half past two in the afternoon | 14:30 |
+| at two thirty | at 2:30 |
+| fourteen thirty | 14:30 |
+| twenty five percent | 25% |
+| twenty five point zero six | 25.06 |
+
+AM/PM is converted to 24-hour time only when specified. The rules do not guess a
+month, year, or whether an ambiguous time is in the morning or afternoon. Dates
+use named months to avoid day/month ordering ambiguity. Existing numeric syntax,
+code, URLs, email addresses and paths are preserved. This is a bounded English
+formatter, not a full interpretation engine: unusual number constructions,
+spoken telephone digit sequences and relative dates may remain unchanged.
+Inputs over 50,000 characters bypass this optional formatting step.
+
+The feature lives in the replacement sidecar as `number_formatting`; existing
+replacement and emoji settings are preserved. Punctuation inference and sentence
+rewriting are not enabled by this switch.
+
+
+Formatting refinements from continuous dictation:
+
+- Attached AM/PM is supported: `9am` becomes `09:00` and `9pm` becomes `21:00`.
+- Split decade + unit years are joined after a full named-month date when
+  punctuation or the end of input closes the date: `26 December 2020 6,` becomes
+  `26 December 2026,`. Unrelated digit sequences and following times are not joined.
+- Missing sentence spaces before common sentence starters are repaired, such as
+  `goes.Then` and `appointment.On`. This does not infer additional punctuation.
+- Mixed digits and words are supported in scaled numbers and decimals:
+  `1 thousand 1 hundred and 11` becomes `1111`;
+  `1 million 2 hundred and 50 5 thousand 3 hundred and 90 2 point 6 5`
+  becomes `1255392.65`. Adjacent bare digits outside these constructions remain
+  separate to avoid changing identifiers or unrelated numbers.

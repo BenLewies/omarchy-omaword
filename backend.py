@@ -37,6 +37,8 @@ def wildcard_data(path):
     raw = sidecar.read_bytes() if sidecar.exists() else b''
     state = json.loads(raw) if raw else {'version': 1, 'rules': {}}
     collections.validate_settings(state.get('collections', {}))
+    if type(state.get('number_formatting', False)) is not bool:
+        raise ValueError('Number formatting must be enabled or disabled.')
     overrides = state.get('emoji_overrides', {})
     if not isinstance(overrides, dict) or any(not isinstance(v, str) or not k.strip() for k, v in overrides.items()):
         raise ValueError('Invalid personal emoji replacements.')
@@ -78,8 +80,9 @@ def snapshot(path=CONFIG):
     rows += [dict(source=w, target='', mode='ignore') for w in state.get('ignore', [])]
     rows.sort(key=lambda row: (row['source'].casefold(), row['mode']))
     result = dict(ok=True, revision=revision(raw, wildcard_raw), rows=rows, collections=collections.snapshot(state))
+    result['number_formatting'] = state.get('number_formatting', False)
     result['connected'] = doc.get('output', {}).get('post_process', {}).get('command') == hook_command(path)
-    if (state['rules'] or state.get('ignore') or state.get('emoji_overrides') or collections.any_enabled(state)) and doc.get('output', {}).get('post_process', {}).get('command') != hook_command(path):
+    if (state['rules'] or state.get('ignore') or state.get('emoji_overrides') or collections.any_enabled(state) or state.get('number_formatting', False)) and doc.get('output', {}).get('post_process', {}).get('command') != hook_command(path):
         result['message'] = 'Collections are ready. Activate them in the Collections tab.'
     return result
 
@@ -133,7 +136,11 @@ def mutate(request, path=CONFIG):
         old = request.get('old', '')
         if old and old not in modes[old_mode]:
             raise ValueError('This replacement no longer exists. Click Reload.')
-        if request['action'] == 'set_collection':
+        if request['action'] == 'set_number_formatting':
+            if type(request.get('enabled')) is not bool:
+                raise ValueError('Choose an enabled state for number formatting.')
+            state['number_formatting'] = request['enabled']
+        elif request['action'] == 'set_collection':
             collection_id = request.get('collection')
             if collection_id not in {c['id'] for c in collections.catalog()} or type(request.get('enabled')) is not bool:
                 raise ValueError('Choose a valid collection and enabled state.')
@@ -179,7 +186,7 @@ def mutate(request, path=CONFIG):
             expected.setdefault('text', {})['replacements'] = native_exact
         command = hook_command(path)
         current_hook = doc.get('output', {}).get('post_process', {}).get('command')
-        if request['action'] != 'disconnect' and (wildcards or ignored or emoji_overrides or collections.any_enabled(state)):
+        if request['action'] != 'disconnect' and (wildcards or ignored or emoji_overrides or collections.any_enabled(state) or state.get('number_formatting', False)):
             if current_hook != command:
                 if current_hook and 'postprocess.py' in current_hook and 'wildcard-replacements.json' in current_hook:
                     raise ValueError('An older wildcard hook is configured. Restore its original command before reconnecting.')

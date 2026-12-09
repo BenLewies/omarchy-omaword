@@ -55,6 +55,15 @@ class PunctuationTests(unittest.TestCase):
             with self.subTest(original=original):
                 self.assertEqual(clean_punctuation(original), original)
 
+    def test_missing_sentence_spaces(self):
+        self.assertEqual(clean_punctuation('goes.Then at 10:15. On Friday'), 'goes. Then at 10:15. On Friday')
+        self.assertEqual(clean_punctuation('appointment.On Friday'), 'appointment. On Friday')
+        for original in ['System.Text', 'Mr.Smith', 'U.S.A.', 'v1.2.3', '3.14',
+                         'https://example.com/goes.Then', 'goes.Then@example.com',
+                         '`goes.Then`', '```goes.Then```', '/home/goes.Then',
+                         '```goes.Then', '`goes.Then']:
+            with self.subTest(original=original): self.assertEqual(clean_punctuation(original),original)
+
     def test_always_runs_after_other_processing(self):
         self.assertEqual(process('Hey Tyron! !.', {}), 'Hey Tyron!')
         self.assertEqual(process('Um, Hey Tyran! !.', {

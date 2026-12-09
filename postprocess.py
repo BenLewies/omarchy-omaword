@@ -7,6 +7,7 @@ import subprocess
 import sys
 import unicodedata
 from replacement_collections import apply_collections
+from number_formatting import format_numbers
 
 
 # Match whole emoji sequences, not bare keycap digits, # or *.
@@ -80,10 +81,17 @@ def remove_ignored(text, words):
 
 def clean_punctuation(text):
     """Normalize prose punctuation; leave code, URLs and numeric syntax alone."""
-    protected = re.compile(r'```[\s\S]*?```|`[^`\n]*`|(?:https?://|www\.)[^\s]+')
+    protected = re.compile(r'```[\s\S]*?(?:```|\Z)|`[^`\n]*(?:`|$)|(?:https?://|www\.)[^\s]+|[^\s]+@[^\s]+|(?<!\w)(?:[~/]|[A-Za-z]:\\)\S+', re.M)
 
     def clean_prose(prose):
         prose = remove_punctuation_after_emoji(prose)
+        # Missing spaces within one take. Restrict full-stop repairs to common
+        # sentence starters so decimals, versions, abbreviations and dotted names
+        # are not broadly rewritten.
+        starters = r"(?:Then|On|I|We|You|He|She|It|They|The|There|This|That|Next|After|Before|But|So|However|Please|Let|Okay)\b"
+        prose = re.sub(r'(?<=[a-z])([.!?])(?=' + starters + r')', r'\1 ', prose)
+        prose = re.sub(r'(?<=\d:\d\d)([.!?])(?=' + starters + r')', r'\1 ', prose)
+
         def normalize(match):
             marks = re.sub(r'[ \t]', '', match.group())
             if '!' in marks or '?' in marks:
@@ -116,8 +124,11 @@ def process(text, state):
         if result.returncode:
             raise RuntimeError('The previous post-processing command failed.')
         text = result.stdout
-    return clean_punctuation(remove_ignored(
-        apply_collections(apply_rules(text, state.get('rules', {})), state), state.get('ignore', [])))
+    text = remove_ignored(apply_collections(
+        apply_rules(text, state.get('rules', {})), state), state.get('ignore', []))
+    if state.get('number_formatting', False):
+        text = format_numbers(text, protected_phrases=state.get('rules', {}).values())
+    return clean_punctuation(text)
 
 
 def main():
