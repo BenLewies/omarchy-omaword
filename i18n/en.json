@@ -1,0 +1,10 @@
+{
+  "transcription.mode": "VOICE / TEXT",
+  "transcription.processing": "PROCESSING",
+  "transcription.title": "Transcribing",
+  "transcription.stopped": "Recording stopped",
+  "recording.title": "Listening",
+  "recording.status": "RECORDING",
+  "recording.caption": "Time remaining",
+  "recording.remaining": "%1 remaining"
+}

@@ -84,7 +84,7 @@ def main():
     while True:
         try:
             result = snapshot()
-            result["overlay"] = overlay_geometry() if result["state"] == "recording" else None
+            result["overlay"] = None
         except Exception:
             result = dict(state='unavailable', limit=60, remaining=60)
         print(json.dumps(result), flush=True)

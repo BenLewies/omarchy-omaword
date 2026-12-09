@@ -89,13 +89,34 @@ omarchy-shell bjl.omaword-tabs settings      # Settings
 
 ![Settings tab with a five-minute recording limit](docs/screenshots/settings.png)
 
-### Know how much time you have left
+### Follow your voice from recording to text
 
-A live **minutes:seconds** countdown sits above your recording waveform, with digits that animate to your voice. Keep dictating with the popup closed; the bar highlights the final **10 seconds** to help you wrap up.
+The floating **Listening** overlay combines a voice-reactive waveform with your
+**minutes:seconds** countdown. It switches to **Transcribing** when you stop,
+then fades away when processing finishes. Colours follow the selected Omarchy
+theme, and decorative motion respects the desktop animation setting. The bar
+still highlights the final **10 seconds** of recording.
 
-![Recording countdown showing 4:56 remaining above the Voxtype waveform](docs/screenshots/recording-countdown.png)
+![Listening overlay with a voice-reactive waveform and 4:59 remaining](docs/screenshots/dictation-overlay.png)
 
-The timer appears with Voxtype's recording overlay and hides when recording ends. Voice animation requires `voxtype-audio-bridge`; the timer works without it. Remaining time is an estimate; Voxtype controls the recording limit.
+Voice levels come from `voxtype-audio-bridge`, using Voxtype's existing audio
+socket. The countdown works without the bridge. Remaining time is an estimate;
+Voxtype controls the recording limit. The overlay does not take keyboard focus
+or intercept clicks, and it stays on the screen where recording started.
+
+To replace Voxtype's original waveform, apply this once while dictation is idle:
+
+```bash
+voxtype config set osd.enabled false
+systemctl --user restart voxtype.service
+omarchy restart shell
+```
+
+Keep OmaWord enabled in the bar. If the old code remains after an update,
+`omarchy restart shell` loads the new overlay. To restore Voxtype's original
+waveform, set `osd.enabled` back to `true` and restart `voxtype.service` while idle.
+For troubleshooting, `omarchy-shell bjl.omaword.overlay status` reports the
+recording state, countdown, target screen, visibility, and audio level.
 
 ## Collections
 

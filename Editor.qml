@@ -10,11 +10,21 @@ Ui.Panel {
     id: root
     moduleName: "bjl.omaword"
     ipcTarget: "bjl.omaword"
-    property var recordingOverlay: null
-    Countdown {
-        countdown: root.recordingClock
+    Transcription {
+        id: dictationOverlay
         recording: root.recordingState === "recording"
-        overlay: root.recordingOverlay
+        processing: root.recordingState === "transcribing"
+        countdown: root.recordingClock
+    }
+    ShellIpc {
+        target: "bjl.omaword.overlay"
+        function status(): string {
+            return JSON.stringify({state: root.recordingState,
+                recording: dictationOverlay.recording, processing: dictationOverlay.processing,
+                active: dictationOverlay.active, visible: dictationOverlay.visible,
+                screen: dictationOverlay.targetScreen ? dictationOverlay.targetScreen.name : null,
+                countdown: dictationOverlay.countdown, audioLevel: dictationOverlay.audioLevel})
+        }
     }
     property string recordingState: "idle"
     property int recordingLimit: 60
@@ -29,7 +39,6 @@ Ui.Panel {
             onRead: data => {
                 try {
                     var status = JSON.parse(data)
-                    root.recordingOverlay = status.overlay || null
                     root.recordingState = status.state
                     root.recordingLimit = status.limit
                     root.recordingRemaining = status.remaining
