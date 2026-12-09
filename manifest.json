@@ -4,7 +4,7 @@
   "name": "OmaWord",
   "version": "2.0.0",
   "author": "Ben Lewies",
-  "description": "Your words. Your rules. Custom phrases, cleaner dictation, and emoji by voice for Voxtype.",
+  "description": "Your words. Your rules. Theme-aware Voxtype phrases, filler cleanup, spoken emoji and local number formatting.",
   "kinds": [
     "bar-widget"
   ],
@@ -13,7 +13,7 @@
   },
   "barWidget": {
     "displayName": "OmaWord",
-    "description": "Personalise Voxtype with custom phrases, filler-word cleanup, and spoken emoji.",
+    "description": "Personalise Voxtype with phrases, spoken emoji, local formatting and a theme-aware recording overlay.",
     "category": "Productivity",
     "allowMultiple": false,
     "defaultSection": "right"
