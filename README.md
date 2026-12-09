@@ -61,6 +61,23 @@ omarchy plugin add https://github.com/BenLewies/omarchy-omaword.git --enable
 
 Or paste the repository URL into **Omaplug → Install**. Click the **OmaWord microphone-and-sparkle icon** in your bar. If it is missing, use Omarchy’s bar settings to add `bjl.omaword` to the right section.
 
+### Set up recommended shortcuts
+
+After installation, open OmaWord from the bar and click **Set up recommended shortcuts**. A terminal shows which shortcuts are available and asks before applying them. You can also start setup directly:
+
+```bash
+python3 -B ~/.config/omarchy/plugins/bjl.omaword/setup_shortcuts.py
+```
+
+| Recommended shortcut | Action |
+| --- | --- |
+| Hold F9 | Record while held; release to transcribe |
+| Super+Ctrl+X | Toggle dictation |
+| F10 | Open Phrases |
+| Hold F10 + I | Open Ignore list |
+
+Setup keeps existing shortcuts and skips conflicting groups. F10 and its I chord are installed together only when both keys are free. Dictation shortcuts require `omarchy-dictation`. Setup supports Omarchy’s Lua Hyprland configuration, backs up `bindings.lua`, reloads and checks the configuration, and restores it if validation fails. Running setup again does not add duplicate bindings. Installation alone does not change your shortcuts.
+
 OmaWord is an independent community plugin. Marketplace discovery depends on an approved listing.
 
 ## Your first minute
@@ -160,7 +177,13 @@ For troubleshooting, `omarchy-shell bjl.omaword.overlay status` reports recordin
 
 ## Remove
 
-First disconnect OmaWord’s processing hook. This restores the previous command and keeps your personal rules for a future reinstall:
+If you used recommended shortcut setup, remove its managed bindings first:
+
+```bash
+python3 -B ~/.config/omarchy/plugins/bjl.omaword/setup_shortcuts.py --remove
+```
+
+Then disconnect OmaWord’s processing hook. This restores the previous command and keeps your personal rules for a future reinstall:
 
 ```bash
 cd ~/.config/omarchy/plugins/bjl.omaword

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Add optional recommended shortcut setup from OmaWord and the installation guide.
+- Preserve occupied shortcuts, back up Lua configuration, validate changes, and provide managed shortcut removal.
+
 ## 2.0.0 — OmaWord
 
 ### Refined desktop experience

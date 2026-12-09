@@ -38,7 +38,7 @@ Back up your Voxtype configuration before migrating. Update the plugin directory
 
 In the phrase and ignore tabs, **Ctrl+N** starts a new phrase, **Ctrl+S** saves it, **Ctrl+F** focuses search (also available in Collections), and **Escape** closes the popup. Phrase shortcuts and search are disabled in Settings. Unfinished edits are retained when you close the popup; switching tabs, selecting another phrase, starting a new phrase, or reloading asks before discarding them. **+** also starts a phrase outside text fields or in an empty search field.
 
-Use Omaplug's **Keyboard shortcut** action to assign a shortcut to the popup. OmaWord does not take over F10 automatically. Existing users can update their F10 commands to:
+Use Omaplug's **Keyboard shortcut** action to assign a shortcut to the popup. OmaWord’s optional **Set up recommended shortcuts** action installs available bindings after confirmation, preserving existing assignments. Use `python3 -B setup_shortcuts.py --check` from the plugin directory to preview availability without changes, or `--remove` to remove its managed bindings. This setup supports Omarchy’s Lua configuration. Existing personal bindings remain yours to manage. Existing users can update their F10 commands to:
 
 ```bash
 omarchy-shell bjl.omaword-tabs replacements  # Phrases

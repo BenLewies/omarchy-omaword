@@ -58,6 +58,13 @@ Ui.Panel {
             }
         }
     }
+    Process {
+        id: shortcutSetup
+        command: ["omarchy-launch-terminal", "python3", "-B", Qt.resolvedUrl("setup_shortcuts.py").toString().replace("file://", "")]
+        onExited: (exitCode) => {
+            if (exitCode !== 0) root.message = "Could not open shortcut setup. Run setup_shortcuts.py in a terminal."
+        }
+    }
     property var rows: []
     property string revision: ""
     property string selected: ""
@@ -361,6 +368,19 @@ Ui.Panel {
                             }
                         }
                     }
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Label {
+                    text: "Make OmaWord a keystroke away."
+                    Layout.fillWidth: true; wrapMode: Text.Wrap; muted: true
+                }
+                Action {
+                    text: "Set up recommended shortcuts"
+                    enabled: !shortcutSetup.running
+                    Accessible.name: "Set up recommended shortcuts in a terminal"
+                    onClicked: shortcutSetup.running = true
                 }
             }
             ColumnLayout {
