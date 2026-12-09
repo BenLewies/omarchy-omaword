@@ -10,7 +10,7 @@ Personal phrases, cleaner dictation, spoken emoji and a beautiful recording over
 
 **Theme aware · Local text processing · No extra account · MIT licensed**
 
-[Watch the demo](docs/demo/omaword-demo.mp4) · [Install](#install) · [Get started](#your-first-minute) · [Explore the features](#make-every-word-count)
+[Watch / download the demo](https://github.com/BenLewies/omarchy-omaword/raw/refs/heads/main/docs/demo/omaword-demo.mp4) · [Install](#install) · [Get started](#your-first-minute) · [Explore the features](#make-every-word-count)
 
 </div>
 
@@ -28,9 +28,9 @@ OmaWord personalises **Voxtype**; speech recognition uses your existing Voxtype 
 
 ## See it in action
 
-[![OmaWord’s Listening overlay — watch the full demo](docs/screenshots/dictation-overlay.png)](docs/demo/omaword-demo.mp4)
+[![OmaWord’s Listening overlay — watch the full demo](docs/screenshots/dictation-overlay.png)](https://github.com/BenLewies/omarchy-omaword/raw/refs/heads/main/docs/demo/omaword-demo.mp4)
 
-**[▶ Watch the full OmaWord demo — 6 min 56 sec](docs/demo/omaword-demo.mp4)**
+**[▶ Watch / download the full OmaWord demo — 6 min 56 sec](https://github.com/BenLewies/omarchy-omaword/raw/refs/heads/main/docs/demo/omaword-demo.mp4)**
 
 A real desktop walkthrough: dictate a passage, personalise phrases, remove fillers, insert emoji by voice, and adjust recording and formatting settings.
 
@@ -42,7 +42,7 @@ A real desktop walkthrough: dictate a passage, personalise phrases, remove fille
 | 5:00 | Spoken emoji in action |
 | 5:30 | Number formatting and recording settings |
 
-Times are approximate. The full video is included in this repository as an MP4 with audio; open the link to play it on GitHub or download it.
+Times are approximate. The links above open the full MP4 with audio directly, bypassing GitHub’s file preview. Depending on your browser, the video will play or download; if it downloads, open it in your video player. While this repository is private, sign in to GitHub with repository access first.
 
 ## Install
 
